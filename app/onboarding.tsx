@@ -16,6 +16,7 @@ import { saveAuthUserProfile } from "../lib/database";
 import { apiClient } from "../lib/apiClient";
 import { AnimatedToggle } from "./components/AnimatedToggle";
 import Button from "./components/Button";
+import AIConsentModal from "./components/AIConsentModal";
 
 export default function OnboardingScreen() {
     const router = useRouter();
@@ -31,11 +32,20 @@ export default function OnboardingScreen() {
     const [isSaving, setIsSaving] = useState(false);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+    const [showAiConsent, setShowAiConsent] = useState(false);
+
     const handleAiToggle = (value: boolean) => {
-        setAiEnabled(value);
         if (value) {
-            setSyncEnabledState(true);
+            setShowAiConsent(true);
+        } else {
+            setAiEnabled(false);
         }
+    };
+
+    const handleAiConsent = () => {
+        setShowAiConsent(false);
+        setAiEnabled(true);
+        setSyncEnabledState(true);
     };
 
     const handleSyncToggle = (value: boolean) => {
@@ -313,6 +323,12 @@ export default function OnboardingScreen() {
                     icon={!isSaving ? "arrow-forward" : undefined}
                 />
             </View>
+
+            <AIConsentModal
+                visible={showAiConsent}
+                onConsent={handleAiConsent}
+                onCancel={() => setShowAiConsent(false)}
+            />
         </KeyboardAvoidingView>
     );
 }

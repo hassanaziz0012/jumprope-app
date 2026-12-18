@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Linking, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import Constants from "expo-constants";
 import { aboutLinks } from "../../../lib/social";
 
 interface AboutModalProps {
@@ -22,7 +23,7 @@ export default function AboutModal({ visible, onClose }: AboutModalProps) {
                 <View style={styles.modalContent}>
                     <Ionicons name="fitness" size={48} color="#ccfa53" />
                     <Text style={styles.modalTitle}>Jumprope Tracker</Text>
-                    <Text style={styles.modalVersion}>Version 1.0.0</Text>
+                    <Text style={styles.modalVersion}>Version {Constants.expoConfig?.version}</Text>
                     <Text style={styles.modalSubtitle}>
                         Track your jump rope workouts and improve your
                         fitness!
@@ -64,6 +65,18 @@ export default function AboutModal({ visible, onClose }: AboutModalProps) {
                             </Pressable>
                         ))}
                     </View>
+
+                    <Pressable
+                        style={{ minHeight: 44, justifyContent: "center" }}
+                        accessibilityRole="link"
+                        onPress={() =>
+                            Linking.openURL("https://jumprope.hassandev.me/privacy")
+                        }
+                    >
+                        <Text style={{ color: "#ccfa53", fontSize: 14 }}>
+                            Privacy Policy
+                        </Text>
+                    </Pressable>
 
                     <Pressable
                         style={styles.modalCloseButton}
