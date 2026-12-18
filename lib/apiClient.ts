@@ -33,6 +33,11 @@ export class ApiClientError extends Error {
     }
 }
 
+/** Sends the sync token in a header, so it stays out of URLs and logs. */
+export function authHeaders(syncToken: string): Record<string, string> {
+    return { Authorization: `Bearer ${syncToken}` };
+}
+
 /**
  * Universal API request function for backend API communication.
  * Handles timeouts, network disconnections, non-2xx status codes,

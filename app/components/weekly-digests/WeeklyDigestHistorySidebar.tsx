@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Animated, Dimensi
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { getUserProfile } from "../../../lib/models/userProfile";
-import { apiClient } from "../../../lib/apiClient";
+import { apiClient, authHeaders } from "../../../lib/apiClient";
 
 interface WeeklyDigest {
     created_at: string;
@@ -56,7 +56,9 @@ export default function WeeklyDigestHistorySidebar({ isOpen, onClose }: WeeklyDi
                 return;
             }
 
-            const data = await apiClient<WeeklyDigest[]>(`/weekly-digests?sync_token=${profile.sync_token}`);
+            const data = await apiClient<WeeklyDigest[]>("/weekly-digests", {
+                    headers: authHeaders(profile.sync_token),
+                });
             if (data) {
                 groupDigestsByMonth(data);
             }

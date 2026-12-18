@@ -3,7 +3,8 @@ import { StyleSheet, Text, View, Pressable, Modal, ScrollView, ActivityIndicator
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useState, useEffect } from "react";
 import { getUserProfile, setSyncEnabled as setSyncEnabledDB, markAllDataAsUnsynced, clearUserProfile } from "../lib/database";
-import { runSync, deleteUserData } from "../lib/sync";
+import { runSync, deleteUserData, isUserNotFoundError } from "../lib/sync";
+import { showToast } from "../lib/toastState";
 import { subscribeToSyncState } from "../lib/syncState";
 import { SyncSettingsCard } from "./components/sync/SyncSettingsCard";
 import { SyncDebugCard } from "./components/sync/SyncDebugCard";
@@ -63,8 +64,12 @@ export default function SyncScreen() {
             
             setShowDeleteModal(false);
             setShowSuccessModal(true);
-        } catch {
+        } catch (error) {
             setShowDeleteModal(false);
+            // An account that no longer exists is already handled by apiClient
+            if (!isUserNotFoundError(error)) {
+                showToast("Your data was not deleted. Check your connection and try again.", "error", 5000);
+            }
         } finally {
             setIsDeleting(false);
         }

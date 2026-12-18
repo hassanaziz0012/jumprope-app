@@ -1,5 +1,5 @@
 import { getUserProfile } from "../database";
-import { apiClient } from "../apiClient";
+import { apiClient, authHeaders } from "../apiClient";
 
 export interface BackendToolCall {
     name?: string;
@@ -31,7 +31,8 @@ export async function fetchConversationHistory(conversationId: string): Promise<
     }
 
     return await apiClient<ConversationHistoryResponse>(
-        `/conversations/${conversationId}?sync_token=${profile.sync_token}`
+        `/conversations/${conversationId}`,
+        { headers: authHeaders(profile.sync_token) }
     );
 }
 
@@ -42,7 +43,7 @@ export async function deleteConversation(conversationId: string): Promise<void> 
     }
 
     await apiClient(
-        `/conversations/${conversationId}/delete?sync_token=${profile.sync_token}`,
-        { method: "DELETE" }
+        `/conversations/${conversationId}/delete`,
+        { method: "DELETE", headers: authHeaders(profile.sync_token) }
     );
 }

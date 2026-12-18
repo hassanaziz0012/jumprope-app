@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Animated, Dimensions, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { getUserProfile } from "../../lib/database";
-import { apiClient } from "../../lib/apiClient";
+import { apiClient, authHeaders } from "../../lib/apiClient";
 
 export interface Conversation {
     id: string;
@@ -60,7 +60,8 @@ export default function AIHistorySidebar({ isOpen, onClose, onSelectConversation
             }
 
             const data = await apiClient<Conversation[]>(
-                `/conversations?sync_token=${profile.sync_token}`
+                `/conversations/`,
+                { headers: authHeaders(profile.sync_token) }
             );
             if (data) {
                 setConversations(data);

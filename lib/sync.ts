@@ -13,7 +13,7 @@ import {
     clearUserProfile,
 } from "./database";
 import { setSyncState } from "./syncState";
-import { apiClient } from "./apiClient";
+import { apiClient, authHeaders } from "./apiClient";
 import { showToast } from "./toastState";
 import { router } from "expo-router";
 
@@ -196,8 +196,12 @@ export async function deleteUserData(): Promise<any> {
         return null;
     }
 
-    return await apiClient(`/sync/delete-user-data?sync_token=${userProfile.sync_token}`, {
+    // Throws on failure, so the caller never clears local data for a deletion that did not happen
+    return await apiClient("/sync/delete-user-data", {
         method: "DELETE",
+        headers: authHeaders(userProfile.sync_token),
         suppressToast: true,
+        throwOnError: true,
+        timeoutMs: 30000,
     });
 }
