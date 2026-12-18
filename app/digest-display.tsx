@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import MarkdownDisplay from "./components/MarkdownDisplay";
+import ReportAIContent from "./components/ai/ReportAIContent";
 
 export default function DigestDisplayScreen() {
     const insets = useSafeAreaInsets();
@@ -50,7 +51,10 @@ export default function DigestDisplayScreen() {
                 contentContainerStyle={styles.scrollContent}
             >
                 {digest ? (
-                    <MarkdownDisplay>{digest}</MarkdownDisplay>
+                    <>
+                        <MarkdownDisplay>{digest}</MarkdownDisplay>
+                        <ReportAIContent text={digest} source="weekly_digest" />
+                    </>
                 ) : (
                     <View style={styles.emptyState}>
                         <Ionicons name="document-text-outline" size={48} color="#333" />

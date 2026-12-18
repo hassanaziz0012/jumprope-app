@@ -2,6 +2,7 @@ import React from "react";
 import { Text, StyleSheet } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import MarkdownDisplay from "../MarkdownDisplay";
+import ReportAIContent from "./ReportAIContent";
 
 interface AIChatBubbleProps {
     type: "user_message" | "ai_message" | "status" | "tool_call" | "error";
@@ -18,9 +19,12 @@ export default function AIChatBubble({ type, text }: AIChatBubbleProps) {
             ]}
         >
             {type === "ai_message" ? (
-                <MarkdownDisplay>
-                    {text || ""}
-                </MarkdownDisplay>
+                <>
+                    <MarkdownDisplay>
+                        {text || ""}
+                    </MarkdownDisplay>
+                    <ReportAIContent text={text || ""} source="ai_coach_chat" />
+                </>
             ) : (
                 <Text style={styles.messageText}>{text}</Text>
             )}
