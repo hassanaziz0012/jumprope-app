@@ -11,6 +11,10 @@ import {
     setLastSync,
     setSyncEnabled,
     clearUserProfile,
+    recordUploads,
+    getPendingDeletions,
+    removePendingDeletions,
+    forgetAccountSyncHistory,
 } from "./database";
 import { setSyncState } from "./syncState";
 import { apiClient, authHeaders } from "./apiClient";
@@ -45,15 +49,51 @@ export async function handleAccountNotFound() {
     }
 }
 
+// Each step resolves to false if its data did not reach the server. A missing
+// profile counts as failure: a failed step can clear the account mid-sync.
+
+/**
+ * Remove the server copies of workouts, charts and rest days deleted on the phone.
+ * Runs before the uploads, so a rest day that was re-created is added back.
+ */
+export async function syncDeletions(): Promise<boolean> {
+    const userProfile = await getUserProfile();
+    if (!userProfile?.sync_token) return false;
+
+    const pending = await getPendingDeletions(userProfile.sync_token);
+    if (pending.length === 0) return true;
+
+    const keys = (entity: string) => pending.filter((p) => p.entity === entity).map((p) => p.key);
+
+    const res = await apiClient("/sync/deletions", {
+        headers: authHeaders(userProfile.sync_token),
+        body: {
+            workouts: keys("workout").map(Number),
+            charts: keys("chart").map(Number),
+            rest_days: keys("rest_day"),
+        },
+        suppressToast: true,
+        anyNotFoundIsMissingAccount: false,
+    });
+
+    if (res === null) return false;
+    await removePendingDeletions(pending.map((p) => p.id));
+    console.log("Deletions synced successfully.");
+    return true;
+}
+
 /**
  * Synchronize all workouts to the backend API.
  */
-export async function syncWorkouts() {
+export async function syncWorkouts(): Promise<boolean> {
     const userProfile = await getUserProfile();
-    if (!userProfile) return;
+    if (!userProfile?.sync_token) return false;
 
     const workouts = await getUnsyncedWorkouts();
-    if (workouts.length === 0) return;
+    if (workouts.length === 0) return true;
+
+    const workoutIds = workouts.map((w) => w.id);
+    await recordUploads("workout", workoutIds, userProfile.sync_token);
 
     const res = await apiClient("/sync/workouts", {
         body: {
@@ -63,22 +103,21 @@ export async function syncWorkouts() {
         suppressToast: true,
     });
 
-    if (res !== null) {
-        const workoutIds = workouts.map((w) => w.id);
-        await markWorkoutsAsSynced(workoutIds);
-        console.log("Workouts synced successfully.");
-    }
+    if (res === null) return false;
+    await markWorkoutsAsSynced(workoutIds);
+    console.log("Workouts synced successfully.");
+    return true;
 }
 
 /**
  * Synchronize all goals to the backend API.
  */
-export async function syncGoals() {
+export async function syncGoals(): Promise<boolean> {
     const userProfile = await getUserProfile();
-    if (!userProfile) return;
+    if (!userProfile) return false;
 
     const goals = await getUnsyncedGoals();
-    if (!goals) return;
+    if (!goals) return true;
 
     const goalsList = [goals];
 
@@ -90,21 +129,21 @@ export async function syncGoals() {
         suppressToast: true,
     });
 
-    if (res !== null) {
-        await markGoalAsSynced(goals.id);
-        console.log("Goals synced successfully.");
-    }
+    if (res === null) return false;
+    await markGoalAsSynced(goals.id);
+    console.log("Goals synced successfully.");
+    return true;
 }
 
 /**
  * Synchronize rest days to the backend API.
  */
-export async function syncRestDays() {
+export async function syncRestDays(): Promise<boolean> {
     const userProfile = await getUserProfile();
-    if (!userProfile) return;
+    if (!userProfile) return false;
 
     const restDays = await getUnsyncedRestDays();
-    if (restDays.length === 0) return;
+    if (restDays.length === 0) return true;
 
     const restDaysList = restDays.map((date) => ({ date }));
 
@@ -116,21 +155,24 @@ export async function syncRestDays() {
         suppressToast: true,
     });
 
-    if (res !== null) {
-        await markRestDaysAsSynced(restDays);
-        console.log("Rest days synced successfully.");
-    }
+    if (res === null) return false;
+    await markRestDaysAsSynced(restDays);
+    console.log("Rest days synced successfully.");
+    return true;
 }
 
 /**
  * Synchronize charts to the backend API.
  */
-export async function syncCharts() {
+export async function syncCharts(): Promise<boolean> {
     const userProfile = await getUserProfile();
-    if (!userProfile) return;
+    if (!userProfile?.sync_token) return false;
 
     const charts = await getUnsyncedCharts();
-    if (charts.length === 0) return;
+    if (charts.length === 0) return true;
+
+    const chartIds = charts.map((c) => c.id);
+    await recordUploads("chart", chartIds, userProfile.sync_token);
 
     const res = await apiClient("/sync/charts", {
         body: {
@@ -140,34 +182,55 @@ export async function syncCharts() {
         suppressToast: true,
     });
 
-    if (res !== null) {
-        const chartIds = charts.map((c) => c.id);
-        await markChartsAsSynced(chartIds);
-        console.log("Charts synced successfully.");
-    }
+    if (res === null) return false;
+    await markChartsAsSynced(chartIds);
+    console.log("Charts synced successfully.");
+    return true;
 }
 
 /**
  * Synchronize user profile settings to the backend API.
  */
-export async function syncUserProfile() {
+export async function syncUserProfile(): Promise<boolean> {
     const userProfile = await getUserProfile();
-    if (!userProfile) return;
+    if (!userProfile) return false;
 
     const res = await apiClient("/sync/user", {
         body: userProfile,
         suppressToast: true,
     });
 
-    if (res !== null) {
-        console.log("User profile synced successfully.");
-    }
+    if (res === null) return false;
+    console.log("User profile synced successfully.");
+    return true;
 }
 
+let activeSync: Promise<void> | null = null;
+let syncAgain = false;
+let clearMessageTimer: ReturnType<typeof setTimeout> | undefined;
+
 /**
- * Run all synchronization operations.
+ * Run all synchronization operations. Only one runs at a time, so an upload
+ * cannot land after the deletion of the same record. A call made during a run
+ * makes it run once more.
  */
-export async function runSync() {
+export function runSync(): Promise<void> {
+    if (activeSync) {
+        syncAgain = true;
+        return activeSync;
+    }
+    activeSync = (async () => {
+        do {
+            syncAgain = false;
+            await performSync();
+        } while (syncAgain);
+    })().finally(() => {
+        activeSync = null;
+    });
+    return activeSync;
+}
+
+async function performSync() {
     console.log("Starting full sync...");
     const userProfile = await getUserProfile();
     if (!userProfile || !userProfile.sync_enabled) {
@@ -175,16 +238,28 @@ export async function runSync() {
         return;
     }
 
+    clearTimeout(clearMessageTimer);
     setSyncState(true, "SYNCING...");
-    await syncUserProfile();
-    await syncWorkouts();
-    await syncGoals();
-    await syncRestDays();
-    await syncCharts();
-    await setLastSync(new Date().toISOString());
-    console.log("Full sync completed.");
-    setSyncState(false, "Sync Completed!");
-    setTimeout(() => setSyncState(false, ""), 2000);
+
+    let succeeded = true;
+    const steps = [syncUserProfile, syncDeletions, syncWorkouts, syncGoals, syncRestDays, syncCharts];
+    for (const step of steps) {
+        try {
+            // Keep going after a failure so the other data still syncs
+            if (!(await step())) succeeded = false;
+        } catch (e) {
+            console.error("Sync step failed:", e);
+            succeeded = false;
+        }
+    }
+
+    if (succeeded) {
+        await setLastSync(new Date().toISOString());
+    }
+    const message = succeeded ? "Sync Completed!" : "Sync failed. Will retry next sync.";
+    console.log(message);
+    setSyncState(false, message);
+    clearMessageTimer = setTimeout(() => setSyncState(false, ""), succeeded ? 2000 : 4000);
 }
 
 /**
@@ -197,11 +272,13 @@ export async function deleteUserData(): Promise<any> {
     }
 
     // Throws on failure, so the caller never clears local data for a deletion that did not happen
-    return await apiClient("/sync/delete-user-data", {
+    const result = await apiClient("/sync/delete-user-data", {
         method: "DELETE",
         headers: authHeaders(userProfile.sync_token),
         suppressToast: true,
         throwOnError: true,
         timeoutMs: 30000,
     });
+    await forgetAccountSyncHistory(userProfile.sync_token);
+    return result;
 }

@@ -17,6 +17,7 @@ import { apiClient } from "../lib/apiClient";
 import { AnimatedToggle } from "./components/AnimatedToggle";
 import Button from "./components/Button";
 import AIConsentModal from "./components/AIConsentModal";
+import { scheduleWeeklyDigestNotification } from "../lib/notifications";
 
 export default function OnboardingScreen() {
     const router = useRouter();
@@ -133,6 +134,8 @@ export default function OnboardingScreen() {
                     syncEnabled: true,
                 });
             }
+
+            await scheduleWeeklyDigestNotification();
 
             // Navigate to main tabs after successful save/auth
             router.replace("/(tabs)" as any);
@@ -273,7 +276,7 @@ export default function OnboardingScreen() {
                                     <Text style={styles.settingTitle}>Cloud Sync</Text>
                                 </View>
                                 <Text style={styles.settingDescription}>
-                                    Automatically back up your workout data to access it across devices.
+                                    Upload a copy of your workout data to our server. It can&apos;t yet be restored or used on another device.
                                 </Text>
                             </View>
                             <AnimatedToggle

@@ -141,6 +141,67 @@ const MIGRATIONS = [
             );
         }
     },
+    // Version 9: Queue deletions so sync can remove the server copies.
+    // sync_uploads records which account each workout and chart was sent to, so
+    // deleting a row that never left the phone cannot remove a server record that
+    // happens to have the same local id. Triggers cover every delete path.
+    async (db: SQLite.SQLiteDatabase) => {
+        await db.execAsync(`
+            CREATE TABLE IF NOT EXISTS sync_uploads (
+              entity TEXT NOT NULL,
+              key TEXT NOT NULL,
+              sync_token TEXT NOT NULL,
+              PRIMARY KEY (entity, key)
+            );
+
+            CREATE TABLE IF NOT EXISTS pending_deletions (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              entity TEXT NOT NULL,
+              key TEXT NOT NULL,
+              sync_token TEXT NOT NULL,
+              UNIQUE (entity, key, sync_token)
+            );
+
+            CREATE TRIGGER IF NOT EXISTS queue_workout_deletion AFTER DELETE ON workout
+            BEGIN
+              INSERT OR IGNORE INTO pending_deletions (entity, key, sync_token)
+                SELECT entity, key, sync_token FROM sync_uploads
+                WHERE entity = 'workout' AND key = CAST(OLD.id AS TEXT);
+              DELETE FROM sync_uploads WHERE entity = 'workout' AND key = CAST(OLD.id AS TEXT);
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS queue_chart_deletion AFTER DELETE ON charts
+            BEGIN
+              INSERT OR IGNORE INTO pending_deletions (entity, key, sync_token)
+                SELECT entity, key, sync_token FROM sync_uploads
+                WHERE entity = 'chart' AND key = CAST(OLD.id AS TEXT);
+              DELETE FROM sync_uploads WHERE entity = 'chart' AND key = CAST(OLD.id AS TEXT);
+            END;
+
+            -- A rest day is identified by its date on the server
+            CREATE TRIGGER IF NOT EXISTS queue_rest_day_deletion AFTER DELETE ON rest_days
+            BEGIN
+              INSERT OR IGNORE INTO pending_deletions (entity, key, sync_token)
+                SELECT 'rest_day', OLD.date, sync_token FROM user_profile
+                WHERE sync_token IS NOT NULL LIMIT 1;
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS cancel_rest_day_deletion AFTER INSERT ON rest_days
+            BEGIN
+              DELETE FROM pending_deletions WHERE entity = 'rest_day' AND key = NEW.date;
+            END;
+
+            -- Rows from before this version may already be on the server if they are
+            -- marked synced or a sync has ever run
+            INSERT OR IGNORE INTO sync_uploads (entity, key, sync_token)
+              SELECT 'workout', CAST(w.id AS TEXT), u.sync_token FROM workout w, user_profile u
+              WHERE u.sync_token IS NOT NULL AND (w.synced = 1 OR u.last_sync IS NOT NULL);
+
+            INSERT OR IGNORE INTO sync_uploads (entity, key, sync_token)
+              SELECT 'chart', CAST(c.id AS TEXT), u.sync_token FROM charts c, user_profile u
+              WHERE u.sync_token IS NOT NULL AND (c.synced = 1 OR u.last_sync IS NOT NULL);
+        `);
+    },
 ];
 
 export async function runMigrations(db: SQLite.SQLiteDatabase) {

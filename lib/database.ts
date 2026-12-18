@@ -88,6 +88,7 @@ export * from "./models/workout";
 export * from "./models/goals";
 export * from "./models/charts";
 export * from "./models/notificationSettings";
+export * from "./models/syncQueue";
 
 // Utility function to reset all data as unsynced
 export async function markAllDataAsUnsynced(): Promise<void> {

@@ -16,6 +16,7 @@ import AIErrorMessage from "../components/ai/AIErrorMessage";
 import MessageLimitPill from "../components/ai/MessageLimitPill";
 import { useAIChat } from "../hooks/useAIChat";
 import { LIMITS } from "../../lib/constants";
+import { scheduleWeeklyDigestNotification } from "../../lib/notifications";
 
 export default function AIScreen() {
     const [user, setUser] = useState<UserProfile | null>(null);
@@ -50,6 +51,7 @@ export default function AIScreen() {
     const handleConsent = async () => {
         if (user) {
             await saveUserProfile(user.name, user.email || undefined, user.image || undefined, true);
+            await scheduleWeeklyDigestNotification();
             await loadProfile();
         }
         setModalVisible(false);

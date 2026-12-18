@@ -29,6 +29,10 @@ export function SyncSettingsCard({
                 />
             </View>
 
+            <Text style={styles.description}>
+                Uploads a copy of your data to the server and applies your deletions there. It can&apos;t restore data to this or another phone.
+            </Text>
+
             <View style={styles.dateRow}>
                 <Text style={styles.dateValue}>
                     Last: {lastSync ? getRelativeTime(lastSync) : "Never"}
@@ -67,6 +71,12 @@ const styles = StyleSheet.create({
         fontSize: 16,
         fontWeight: "normal",
         color: "#ffffff",
+    },
+    description: {
+        fontSize: 14,
+        color: "#a0a0a0",
+        lineHeight: 20,
+        marginBottom: 16,
     },
     dateRow: {
         flexDirection: "row",

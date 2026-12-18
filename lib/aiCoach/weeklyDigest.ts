@@ -6,13 +6,18 @@ import { showToast } from "../toastState";
 
 export const generateWeeklyDigest = async (callbacks: AskAgentCallbacks) => {
     const profile = await getUserProfile();
+    // Nothing may reach the AI provider while AI is off
+    if (!profile?.ai_enabled) {
+        callbacks.onError("Turn on AI features to generate a weekly digest.");
+        return null;
+    }
     const es = new EventSource(`${API_URL}/generate-weekly-digest`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
         },
         body: JSON.stringify({
-            sync_token: profile?.sync_token || null,
+            sync_token: profile.sync_token,
         })
     });
 

@@ -31,7 +31,8 @@ export default function SyncScreen() {
     useEffect(() => {
         loadProfile();
         const unsubscribe = subscribeToSyncState((isSyncing, message) => {
-            if (!isSyncing && message === "Sync Completed!") {
+            // Reload after success or failure: a failed sync may have cleared the account
+            if (!isSyncing && message) {
                 loadProfile();
             }
         });

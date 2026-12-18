@@ -1,7 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Stack, useRouter } from "expo-router";
+import { Stack, useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import Animated, { FadeOut } from "react-native-reanimated";
 import Button from "./components/Button";
@@ -11,6 +11,9 @@ import AIErrorMessage from "./components/ai/AIErrorMessage";
 import WeeklyDigestHeader from "./components/weekly-digests/WeeklyDigestHeader";
 import WeeklyDigestHistorySidebar from "./components/weekly-digests/WeeklyDigestHistorySidebar";
 import { useWeeklyDigest } from "./hooks/useWeeklyDigest";
+import AIConsentModal from "./components/AIConsentModal";
+import { getUserProfile, saveUserProfile, type UserProfile } from "../lib/database";
+import { scheduleWeeklyDigestNotification } from "../lib/notifications";
 
 export default function WeeklyDigestScreen() {
     const insets = useSafeAreaInsets();
@@ -18,6 +21,24 @@ export default function WeeklyDigestScreen() {
     const scrollViewRef = useRef<ScrollView>(null);
     const { messages, isGenerating, finalMessage, generateDigest, reset } = useWeeklyDigest();
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+    const [user, setUser] = useState<UserProfile | null>(null);
+    const [isConsentVisible, setIsConsentVisible] = useState(false);
+
+    useFocusEffect(
+        useCallback(() => {
+            getUserProfile().then(setUser);
+        }, [])
+    );
+
+    const handleConsent = async () => {
+        if (user) {
+            await saveUserProfile(user.name, user.email || undefined, user.image || undefined, true);
+            await scheduleWeeklyDigestNotification();
+            setUser(await getUserProfile());
+        }
+        setIsConsentVisible(false);
+    };
 
     const hasStarted = messages.length > 0 || isGenerating;
 
@@ -52,12 +73,20 @@ export default function WeeklyDigestScreen() {
                         Generate a personalized digest of your jump rope activity, 
                         progress, and insights from the past week.
                     </Text>
-                    <Button
-                        title="Generate Digest"
-                        onPress={generateDigest}
-                        variant="primary"
-                        icon="sparkles-outline"
-                    />
+                    {user?.ai_enabled ? (
+                        <Button
+                            title="Generate Digest"
+                            onPress={generateDigest}
+                            variant="primary"
+                            icon="sparkles-outline"
+                        />
+                    ) : (
+                        <Button
+                            title="Enable AI Features"
+                            onPress={() => setIsConsentVisible(true)}
+                            variant="primary"
+                        />
+                    )}
                 </View>
             ) : (
                 <ScrollView
@@ -97,6 +126,12 @@ export default function WeeklyDigestScreen() {
                     </Animated.View>
                 </ScrollView>
             )}
+
+            <AIConsentModal
+                visible={isConsentVisible}
+                onCancel={() => setIsConsentVisible(false)}
+                onConsent={handleConsent}
+            />
 
             <WeeklyDigestHistorySidebar
                 isOpen={isSidebarOpen}

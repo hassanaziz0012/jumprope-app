@@ -7,6 +7,9 @@ export interface ApiClientOptions extends Omit<RequestInit, "body"> {
     timeoutMs?: number; // Default 10000ms
     suppressToast?: boolean; // Default false
     throwOnError?: boolean; // Default false
+    // Default true. Set false where a 404 can also mean the route is missing,
+    // so that only a "User ... not found" reply clears the account.
+    anyNotFoundIsMissingAccount?: boolean;
 }
 
 export class ApiClientError extends Error {
@@ -64,6 +67,7 @@ export async function apiClient<T = any>(
         headers = {},
         body,
         method: methodOption,
+        anyNotFoundIsMissingAccount = true,
         ...restOptions
     } = options;
 
@@ -143,7 +147,7 @@ export async function apiClient<T = any>(
             }
 
             if (
-                response.status === 404 ||
+                (response.status === 404 && anyNotFoundIsMissingAccount) ||
                 (typeof errorDetail === "string" &&
                     (errorDetail.includes("User account not found") ||
                         errorDetail.includes("User not found")))

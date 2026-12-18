@@ -20,6 +20,7 @@ import AIConsentModal from "../components/AIConsentModal";
 import AboutModal from "../components/settings/AboutModal";
 import ShareLifetimeModal from "../components/settings/ShareLifetimeModal";
 import { saveUserProfile } from "../../lib/database";
+import { scheduleWeeklyDigestNotification } from "../../lib/notifications";
 
 export default function SettingsScreen() {
     const router = useRouter();
@@ -104,6 +105,7 @@ export default function SettingsScreen() {
         } else {
             if (user) {
                 await saveUserProfile(user.name, user.email || undefined, user.image || undefined, false);
+                await scheduleWeeklyDigestNotification();
                 await loadProfile();
             }
         }
@@ -112,6 +114,7 @@ export default function SettingsScreen() {
     const handleAIConsent = async () => {
         if (user) {
             await saveUserProfile(user.name, user.email || undefined, user.image || undefined, true);
+            await scheduleWeeklyDigestNotification();
             await loadProfile();
         }
         setAiModalVisible(false);

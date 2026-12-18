@@ -3,6 +3,7 @@ import { getNotificationSettings } from "./models/notificationSettings";
 import { getCurrentStreak } from "./streaks";
 import { getWorkoutsByDateRange } from "./models/workout";
 import { getRestDays } from "./models/restDays";
+import { getUserProfile } from "./models/userProfile";
 
 // Helper to format date as YYYY-MM-DD
 function toYYYYMMDD(date: Date): string {
@@ -24,8 +25,9 @@ export async function scheduleWeeklyDigestNotification(): Promise<void> {
 
     const settings = await getNotificationSettings();
 
-    // If setting is off, just leave it cancelled and return
-    if (!settings?.weekly_summary_digest) return;
+    // If the setting or AI is off, just leave it cancelled and return
+    const profile = await getUserProfile();
+    if (!settings?.weekly_summary_digest || !profile?.ai_enabled) return;
 
     // Schedule weekly notification for every Sunday at 9:00 AM
     await Notifications.scheduleNotificationAsync({
