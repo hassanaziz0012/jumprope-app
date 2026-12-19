@@ -1,6 +1,6 @@
-import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { DayStreakData } from "../lib/streaks";
+import DayCircle from "./DayCircle";
 
 interface WeeklyStreakProps {
     data: DayStreakData[];
@@ -8,8 +8,6 @@ interface WeeklyStreakProps {
 }
 
 export default function WeeklyStreak({ data, onDayPress }: WeeklyStreakProps) {
-    const isCompleted = (day: DayStreakData) => day.hasWorkout || day.isRestDay;
-
     return (
         <View style={styles.container}>
             {data.map((day) => (
@@ -18,23 +16,7 @@ export default function WeeklyStreak({ data, onDayPress }: WeeklyStreakProps) {
                     style={styles.dayContainer}
                     onPress={() => onDayPress(day)}
                 >
-                    <View
-                        style={[
-                            styles.circle,
-                            isCompleted(day) && styles.circleCompleted,
-                            day.isToday &&
-                                !isCompleted(day) &&
-                                styles.circleToday,
-                        ]}
-                    >
-                        {isCompleted(day) && (
-                            <Ionicons
-                                name="checkmark"
-                                size={18}
-                                color="#ffffff"
-                            />
-                        )}
-                    </View>
+                    <DayCircle day={day} style={styles.circle} iconSize={18} />
                     <Text
                         style={[
                             styles.dayLabel,
@@ -61,19 +43,7 @@ const styles = StyleSheet.create({
         gap: 8,
     },
     circle: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
         backgroundColor: "#2a2a2a",
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    circleCompleted: {
-        backgroundColor: "#ff5526",
-    },
-    circleToday: {
-        borderWidth: 2,
-        borderColor: "#ff5526",
     },
     dayLabel: {
         fontSize: 12,

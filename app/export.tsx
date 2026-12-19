@@ -1,5 +1,5 @@
 import Button from "@/components/Button";
-import { getAllWorkouts } from "@/lib/database";
+import { getAllWorkouts, type Workout } from "@/lib/database";
 import { csvText } from "@/lib/formatters";
 import { Ionicons } from "@expo/vector-icons";
 import { File, Paths } from "expo-file-system";
@@ -18,7 +18,40 @@ export default function ExportScreen() {
         router.back();
     };
 
-    const handleExportCSV = async () => {
+    const buildCsv = (workouts: Workout[]) => {
+        // Create CSV header
+        const header =
+            "Date,Duration (s),Total Skips,Avg Skips/Min,Trips,Calories,Avg Heart Rate,Max Heart Rate,Notes\n";
+
+        // Create CSV rows
+        const rows = workouts
+            .map((w) => {
+                const parsed = new Date(w.date);
+                const date = isNaN(parsed.getTime())
+                    ? String(w.date ?? "")
+                    : parsed.toISOString();
+                return [
+                    date,
+                    w.duration,
+                    w.total_skips,
+                    w.avg_skips_per_minute,
+                    w.trips,
+                    w.calories ?? "",
+                    w.heart_rate_avg ?? "",
+                    w.heart_rate_max ?? "",
+                    csvText(w.notes),
+                ].join(",");
+            })
+            .join("\n");
+        return header + rows;
+    };
+
+    // One export flow for every format: load, build, write to cache, share
+    const runExport = async (
+        extension: "csv" | "json",
+        build: (workouts: Workout[]) => string,
+        errorMessage: string
+    ) => {
         try {
             setLoading(true);
             const workouts = await getAllWorkouts();
@@ -29,35 +62,10 @@ export default function ExportScreen() {
                 return;
             }
 
-            // Create CSV header
-            const header =
-                "Date,Duration (s),Total Skips,Avg Skips/Min,Trips,Calories,Avg Heart Rate,Max Heart Rate,Notes\n";
-
-            // Create CSV rows
-            const rows = workouts
-                .map((w) => {
-                    const parsed = new Date(w.date);
-                    const date = isNaN(parsed.getTime())
-                        ? String(w.date ?? "")
-                        : parsed.toISOString();
-                    return [
-                        date,
-                        w.duration,
-                        w.total_skips,
-                        w.avg_skips_per_minute,
-                        w.trips,
-                        w.calories ?? "",
-                        w.heart_rate_avg ?? "",
-                        w.heart_rate_max ?? "",
-                        csvText(w.notes),
-                    ].join(",");
-                })
-                .join("\n");
-
-            const csvContent = header + rows;
+            const content = build(workouts);
             const filename = `jumprope_workouts_${
                 new Date().toISOString().split("T")[0]
-            }.csv`;
+            }.${extension}`;
 
             const file = new File(Paths.cache, filename);
             try {
@@ -65,7 +73,7 @@ export default function ExportScreen() {
             } catch {
                 // Ignore if file already exists
             }
-            file.write(csvContent);
+            file.write(content);
 
             if (await Sharing.isAvailableAsync()) {
                 await Sharing.shareAsync(file.uri);
@@ -74,48 +82,21 @@ export default function ExportScreen() {
             }
         } catch (error) {
             console.error(error);
-            Alert.alert("Error", "Failed to export CSV file.");
+            Alert.alert("Error", errorMessage);
         } finally {
             setLoading(false);
         }
     };
 
-    const handleExportJSON = async () => {
-        try {
-            setLoading(true);
-            const workouts = await getAllWorkouts();
+    const handleExportCSV = () =>
+        runExport("csv", buildCsv, "Failed to export CSV file.");
 
-            if (workouts.length === 0) {
-                Alert.alert("No Data", "There are no workouts to export.");
-                setLoading(false);
-                return;
-            }
-
-            const jsonContent = JSON.stringify(workouts, null, 2);
-            const filename = `jumprope_workouts_${
-                new Date().toISOString().split("T")[0]
-            }.json`;
-
-            const file = new File(Paths.cache, filename);
-            try {
-                file.create();
-            } catch {
-                // Ignore if file already exists
-            }
-            file.write(jsonContent);
-
-            if (await Sharing.isAvailableAsync()) {
-                await Sharing.shareAsync(file.uri);
-            } else {
-                Alert.alert("Error", "Sharing is not available on this device");
-            }
-        } catch (error) {
-            console.error(error);
-            Alert.alert("Error", "Failed to export JSON file.");
-        } finally {
-            setLoading(false);
-        }
-    };
+    const handleExportJSON = () =>
+        runExport(
+            "json",
+            (workouts) => JSON.stringify(workouts, null, 2),
+            "Failed to export JSON file."
+        );
 
     return (
         <View style={[styles.container, { paddingTop: insets.top }]}>

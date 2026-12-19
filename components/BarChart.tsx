@@ -1,6 +1,7 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { BarChart as GiftedBarChart } from "react-native-gifted-charts";
+import { getChartWidth, sharedChartProps } from "./chartBase";
 
 interface BarChartProps {
     data?: {
@@ -38,8 +39,7 @@ const BarChart: React.FC<BarChartProps> = ({
         frontColor: item.frontColor || defaultFrontColor,
     }));
 
-    const Y_AXIS_WIDTH = 50;
-    const chartWidth = width ? width - Y_AXIS_WIDTH : undefined;
+    const chartWidth = getChartWidth(width);
 
     return (
         <View style={styles.container}>
@@ -50,18 +50,11 @@ const BarChart: React.FC<BarChartProps> = ({
                 width={chartWidth} // If undefined, it takes full width
                 barBorderRadius={barBorderRadius}
                 frontColor={defaultFrontColor}
-                yAxisThickness={0}
-                xAxisThickness={1}
-                xAxisColor="#333333"
-                yAxisTextStyle={{ color: "#a0a0a0", fontSize: 12 }}
-                yAxisLabelWidth={Y_AXIS_WIDTH}
-                xAxisLabelTextStyle={{ color: "#a0a0a0", fontSize: 12 }}
+                {...sharedChartProps}
                 noOfSections={noOfSections}
                 maxValue={maxValue}
                 initialSpacing={2}
                 // Adjusting layout for dark mode
-                rulesColor="#333333"
-                rulesType="solid"
             />
         </View>
     );

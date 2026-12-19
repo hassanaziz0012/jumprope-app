@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { DayStreakData } from "../lib/streaks";
+import DayCircle from "./DayCircle";
 
 interface StreakCalendarProps {
     data: DayStreakData[];
@@ -36,8 +37,6 @@ export default function StreakCalendar({
     onPreviousMonth,
     onNextMonth,
 }: StreakCalendarProps) {
-    const isCompleted = (day: DayStreakData) => day.hasWorkout || day.isRestDay;
-
     // Get the first day of the month to determine padding
     const firstDayOfMonth = new Date(year, month, 1);
     const startingDayOfWeek = firstDayOfMonth.getDay(); // 0 = Sunday
@@ -95,33 +94,17 @@ export default function StreakCalendar({
                         style={styles.dayCell}
                         onPress={() => onDayPress(day)}
                     >
-                        <View
-                            style={[
-                                styles.dayCircle,
-                                isCompleted(day) && styles.dayCircleCompleted,
-                                day.isToday &&
-                                    !isCompleted(day) &&
-                                    styles.dayCircleToday,
-                            ]}
-                        >
-                            {isCompleted(day) ? (
-                                <Ionicons
-                                    name="checkmark"
-                                    size={16}
-                                    color="#ffffff"
-                                />
-                            ) : (
-                                <Text
-                                    style={[
-                                        styles.dayNumber,
-                                        day.isToday && styles.dayNumberToday,
-                                        day.isFuture && styles.dayNumberFuture,
-                                    ]}
-                                >
-                                    {day.date.getDate()}
-                                </Text>
-                            )}
-                        </View>
+                        <DayCircle day={day} iconSize={16}>
+                            <Text
+                                style={[
+                                    styles.dayNumber,
+                                    day.isToday && styles.dayNumberToday,
+                                    day.isFuture && styles.dayNumberFuture,
+                                ]}
+                            >
+                                {day.date.getDate()}
+                            </Text>
+                        </DayCircle>
                     </Pressable>
                 ))}
             </View>
@@ -175,20 +158,6 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         alignItems: "center",
         padding: 2,
-    },
-    dayCircle: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    dayCircleCompleted: {
-        backgroundColor: "#ff5526",
-    },
-    dayCircleToday: {
-        borderWidth: 2,
-        borderColor: "#ff5526",
     },
     dayNumber: {
         fontSize: 14,

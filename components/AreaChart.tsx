@@ -1,6 +1,7 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { LineChart } from "react-native-gifted-charts";
+import { getChartWidth, sharedChartProps } from "./chartBase";
 
 interface AreaChartProps {
     data?: {
@@ -35,8 +36,7 @@ const AreaChart: React.FC<AreaChartProps> = ({
         label: item.label,
     }));
 
-    const Y_AXIS_WIDTH = 50;
-    const chartWidth = width ? width - Y_AXIS_WIDTH : undefined;
+    const chartWidth = getChartWidth(width);
 
     const maxValue = chartData.length ? Math.max(...chartData.map((d) => d.value)) : 0;
 
@@ -53,19 +53,12 @@ const AreaChart: React.FC<AreaChartProps> = ({
                 startOpacity={startOpacity}
                 endOpacity={endOpacity}
                 thickness={2}
-                yAxisThickness={0}
-                xAxisThickness={1}
-                xAxisColor="#333333"
-                yAxisTextStyle={{ color: "#a0a0a0", fontSize: 12 }}
-                yAxisLabelWidth={Y_AXIS_WIDTH}
-                xAxisLabelTextStyle={{ color: "#a0a0a0", fontSize: 12 }}
+                {...sharedChartProps}
                 noOfSections={noOfSections}
                 maxValue={maxValue}
                 initialSpacing={20}
                 spacing={40}
                 // Adjusting layout for dark mode
-                rulesColor="#333333"
-                rulesType="solid"
                 // isAnimated
                 hideDataPoints={false}
                 dataPointsColor={color}

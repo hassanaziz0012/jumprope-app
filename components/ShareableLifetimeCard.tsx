@@ -1,8 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Image } from "expo-image";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { formatDuration } from "../lib/dates";
+import {
+    ShareableCardFooter,
+    ShareableCardFrame,
+    ShareableHeroStat,
+    ShareableStatsGrid,
+} from "./ShareableCardBase";
 
 export interface LifetimeStats {
     totalWorkouts: number;
@@ -37,22 +42,21 @@ export default function ShareableLifetimeCard({
     ];
 
     return (
-        <View style={styles.container}>
+        <ShareableCardFrame>
             {/* Header */}
             <View style={styles.header}>
                 <Text style={styles.headerTitle}>Lifetime Stats</Text>
             </View>
 
             {/* Total Workouts - Hero Stat */}
-            <View style={styles.heroStat}>
-                <Text style={styles.heroValue}>
-                    {stats.totalWorkouts.toLocaleString()}
-                </Text>
-                <Text style={styles.statLabel}>Total Workouts</Text>
-            </View>
+            <ShareableHeroStat
+                value={stats.totalWorkouts.toLocaleString()}
+                label="Total Workouts"
+                labelStyle={styles.statLabel}
+            />
 
             {/* Stats Grid */}
-            <View style={styles.statsGrid}>
+            <ShareableStatsGrid>
                 {statItems.map((stat, index) => (
                     <View
                         key={stat.label}
@@ -72,39 +76,15 @@ export default function ShareableLifetimeCard({
                         <Text style={styles.statLabel}>{stat.label}</Text>
                     </View>
                 ))}
-            </View>
+            </ShareableStatsGrid>
 
             {/* Footer / Branding */}
-            <View style={styles.footer}>
-                <View style={styles.brandingRow}>
-                    <Image
-                        source={require("../assets/images/icon.png")}
-                        style={styles.logo}
-                        contentFit="contain"
-                    />
-                    <Text style={styles.appName}>Jumprope Tracker</Text>
-                </View>
-            </View>
-        </View>
+            <ShareableCardFooter />
+        </ShareableCardFrame>
     );
 }
 
 const styles = StyleSheet.create({
-    container: {
-        backgroundColor: "#1a1a1a",
-        padding: 24,
-        borderRadius: 20,
-        width: "100%",
-        maxWidth: 360,
-        shadowColor: "#000",
-        shadowOffset: {
-            width: 0,
-            height: 10,
-        },
-        shadowOpacity: 0.3,
-        shadowRadius: 20,
-        elevation: 10,
-    },
     header: {
         alignItems: "center",
         marginBottom: 24,
@@ -116,27 +96,6 @@ const styles = StyleSheet.create({
         opacity: 0.9,
         textTransform: "uppercase",
         letterSpacing: 1,
-    },
-    heroStat: {
-        alignItems: "center",
-        marginBottom: 24,
-        borderBottomWidth: 1,
-        borderBottomColor: "#2a2a2a",
-        paddingBottom: 24,
-    },
-    heroValue: {
-        fontSize: 56,
-        fontWeight: "700",
-        color: "#ffffff",
-        lineHeight: 64,
-        letterSpacing: -1,
-    },
-    statsGrid: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        justifyContent: "space-between",
-        rowGap: 24,
-        marginBottom: 32,
     },
     statItem: {
         width: "48%",
@@ -164,29 +123,5 @@ const styles = StyleSheet.create({
         fontSize: 20,
         fontWeight: "700",
         color: "#ffffff",
-    },
-    footer: {
-        flexDirection: "row",
-        justifyContent: "flex-end",
-        alignItems: "center",
-        paddingTop: 20,
-        borderTopWidth: 1,
-        borderTopColor: "#2a2a2a",
-    },
-    brandingRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 10,
-    },
-    logo: {
-        width: 24,
-        height: 24,
-        borderRadius: 6,
-    },
-    appName: {
-        fontSize: 14,
-        fontWeight: "700",
-        color: "#ffffff",
-        opacity: 0.8,
     },
 });
