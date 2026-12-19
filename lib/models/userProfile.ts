@@ -7,6 +7,35 @@ export type AIProvider = 'Claude' | 'ChatGPT' | 'Gemini' | 'Groq' | 'Grok';
 // The user's AI API key lives in the device keychain/keystore, not in SQLite
 const API_KEY_STORE_KEY = "jumprope_ai_api_key";
 
+// "1" while the stored key (or its removal) has not yet reached /sync/user
+const API_KEY_PENDING_STORE_KEY = "jumprope_ai_api_key_pending";
+
+/** True when the API key changed since the last successful /sync/user. */
+export async function isApiKeyPending(): Promise<boolean> {
+    try {
+        return (await SecureStore.getItemAsync(API_KEY_PENDING_STORE_KEY)) === "1";
+    } catch (e) {
+        console.error("Failed to read API key sync flag:", e);
+        return true; // fail safe: send the key rather than risk losing a change
+    }
+}
+
+export async function markApiKeyPending(): Promise<void> {
+    try {
+        await SecureStore.setItemAsync(API_KEY_PENDING_STORE_KEY, "1");
+    } catch (e) {
+        console.error("Failed to set API key sync flag:", e);
+    }
+}
+
+export async function clearApiKeyPending(): Promise<void> {
+    try {
+        await SecureStore.deleteItemAsync(API_KEY_PENDING_STORE_KEY);
+    } catch (e) {
+        console.error("Failed to clear API key sync flag:", e);
+    }
+}
+
 async function readStoredApiKey(): Promise<string | null> {
     try {
         return await SecureStore.getItemAsync(API_KEY_STORE_KEY);
@@ -43,6 +72,7 @@ export async function migrateApiKeyToSecureStore(): Promise<void> {
     // Keep a key that is already in secure storage (a newer value) over the old column
     const existing = await readStoredApiKey();
     if (existing || (await writeStoredApiKey(row.api_key))) {
+        if (!existing) await markApiKeyPending();
         await db.runAsync("UPDATE user_profile SET api_key = NULL");
     }
 }
@@ -99,6 +129,7 @@ export async function saveUserProfile(
         // The key goes to secure storage; the SQLite column is kept empty
         let columnKey: string | null = (await readStoredApiKey()) ? null : existing.api_key;
         if (apiKey !== undefined) {
+            if ((apiKey || null) !== (existing.api_key || null)) await markApiKeyPending();
             columnKey = (await writeStoredApiKey(apiKey || null)) ? null : apiKey || null;
         }
         await db.runAsync(
@@ -151,6 +182,8 @@ export async function saveAuthUserProfile(params: {
     syncEnabled?: boolean;
 }): Promise<void> {
     const existing = await getUserProfile();
+    // A key already on this device must reach the (possibly different) account
+    if ((await readStoredApiKey()) || existing?.api_key) await markApiKeyPending();
     if (existing) {
         await db.runAsync(
             "UPDATE user_profile SET name = ?, email = ?, sync_token = ?, ai_enabled = ?, sync_enabled = ?, synced = 1 WHERE id = ?",

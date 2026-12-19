@@ -15,6 +15,8 @@ import {
     getPendingDeletions,
     removePendingDeletions,
     forgetAccountSyncHistory,
+    isApiKeyPending,
+    clearApiKeyPending,
     type UserProfile,
 } from "./database";
 import { setSyncState } from "./syncState";
@@ -34,9 +36,10 @@ export function userForDataSync(profile: UserProfile) {
 }
 
 /** Body for /sync/user: the profile without the email (read-only in the app) and local-only flags. */
-export function userForProfileSync(profile: UserProfile) {
-    const { email, sync_enabled, last_sync, synced, ...rest } = profile;
-    return rest;
+export function userForProfileSync(profile: UserProfile, includeApiKey = true) {
+    const { email, sync_enabled, last_sync, synced, api_key, ...rest } = profile;
+    // The server writes only the fields it receives, so omitting the key keeps the stored one
+    return includeApiKey ? { ...rest, api_key } : rest;
 }
 
 export function isUserNotFoundError(error: any): boolean {
@@ -217,12 +220,14 @@ export async function syncUserProfile(): Promise<boolean> {
     const userProfile = await getUserProfile();
     if (!userProfile) return false;
 
+    const sendKey = await isApiKeyPending();
     const res = await apiClient("/sync/user", {
-        body: userForProfileSync(userProfile),
+        body: userForProfileSync(userProfile, sendKey),
         suppressToast: true,
     });
 
     if (res === null) return false;
+    if (sendKey) await clearApiKeyPending();
     console.log("User profile synced successfully.");
     return true;
 }
