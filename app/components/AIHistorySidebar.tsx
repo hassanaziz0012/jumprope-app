@@ -28,12 +28,13 @@ const SIDEBAR_WIDTH = Math.min(width * 0.8, 320);
 
 export default function AIHistorySidebar({ isOpen, onClose, onSelectConversation, onNewConversation }: AIHistorySidebarProps) {
     const [slideAnim] = useState(new Animated.Value(-SIDEBAR_WIDTH));
+    const [rendered, setRendered] = useState(false);
     const [loading, setLoading] = useState(false);
-    const [conversations, setConversations] = useState<Conversation[]>([]);
     const [groupedConversations, setGroupedConversations] = useState<GroupedConversations[]>([]);
 
     useEffect(() => {
         if (isOpen) {
+            setRendered(true);
             Animated.timing(slideAnim, {
                 toValue: 0,
                 duration: 300,
@@ -45,7 +46,9 @@ export default function AIHistorySidebar({ isOpen, onClose, onSelectConversation
                 toValue: -SIDEBAR_WIDTH,
                 duration: 300,
                 useNativeDriver: true,
-            }).start();
+            }).start(({ finished }) => {
+                if (finished) setRendered(false);
+            });
         }
     }, [isOpen]);
 
@@ -64,7 +67,6 @@ export default function AIHistorySidebar({ isOpen, onClose, onSelectConversation
                 { headers: authHeaders(profile.sync_token) }
             );
             if (data) {
-                setConversations(data);
                 groupConversations(data);
             }
         } finally {
@@ -121,14 +123,12 @@ export default function AIHistorySidebar({ isOpen, onClose, onSelectConversation
     };
 
     const handleSelect = (conv: Conversation) => {
-        console.log(`Clicked conversation: ${conv.title} (ID: ${conv.id})`);
         onSelectConversation(conv.id, conv.title);
         onClose();
     };
 
 
-    // @ts-ignore - internal animated value access for performance optimization
-    if (!isOpen && (slideAnim as any)._value === -SIDEBAR_WIDTH) { // Optimization to entirely unmount if fully closed
+    if (!isOpen && !rendered) { // Fully closed: unmount entirely
         return null;
     }
 

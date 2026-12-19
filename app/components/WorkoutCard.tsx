@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { Workout } from "../../lib/database";
 import { formatDuration } from "../../lib/dates";
+import { formatRelativeDay } from "../../lib/formatters";
 
 interface WorkoutCardProps {
     workout: Workout;
@@ -9,23 +10,6 @@ interface WorkoutCardProps {
 }
 
 export default function WorkoutCard({ workout, onPress }: WorkoutCardProps) {
-    const formatDate = (dateString: string): string => {
-        const date = new Date(dateString);
-        const now = new Date();
-        const diffDays = Math.floor(
-            (now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24)
-        );
-
-        if (diffDays === 0) return "Today";
-        if (diffDays === 1) return "Yesterday";
-        if (diffDays < 7) return `${diffDays} days ago`;
-
-        return date.toLocaleDateString("en-US", {
-            month: "short",
-            day: "numeric",
-        });
-    };
-
     return (
         <Pressable
             style={({ pressed }) => [
@@ -36,7 +20,7 @@ export default function WorkoutCard({ workout, onPress }: WorkoutCardProps) {
             disabled={!onPress}
         >
             <View style={styles.header}>
-                <Text style={styles.date}>{formatDate(workout.date)}</Text>
+                <Text style={styles.date}>{formatRelativeDay(workout.date)}</Text>
                 {workout.trips === 0 && (
                     <View style={styles.perfectBadge}>
                         <Ionicons name="star" size={12} color="#ccfa53" />
@@ -65,7 +49,7 @@ export default function WorkoutCard({ workout, onPress }: WorkoutCardProps) {
                     <Text style={styles.statLabel}>trips</Text>
                 </View>
 
-                {workout.calories && (
+                {workout.calories != null && workout.calories > 0 && (
                     <View style={styles.stat}>
                         <Text style={styles.statValue}>
                             {Math.round(workout.calories)}

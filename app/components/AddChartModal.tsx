@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { CHART_TYPES, METRICS, TIME_RANGES } from "../../lib/charts";
 import { addChart } from "../../lib/database";
+import { formatMetricLabel } from "../../lib/formatters";
 
 interface AddChartModalProps {
     visible: boolean;
@@ -86,9 +87,7 @@ export default function AddChartModal({
         if (str === "30d") return "30 Days";
         if (str === "90d") return "90 Days";
 
-        return str
-            .replace(/([A-Z])/g, " $1")
-            .replace(/^./, (str) => str.toUpperCase());
+        return formatMetricLabel(str);
     };
 
     return (

@@ -62,7 +62,7 @@ export default function WorkoutMainStats({ workout }: WorkoutMainStatsProps) {
                     <Text style={styles.statLabel}>Trips</Text>
                 </View>
 
-                {workout.calories && (
+                {workout.calories != null && workout.calories > 0 && (
                     <View style={styles.stat}>
                         <View style={styles.statValueRow}>
                             <Ionicons

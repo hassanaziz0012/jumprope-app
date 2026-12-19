@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
     Modal,
     Pressable,
@@ -23,6 +23,13 @@ export default function AIConsentModal({
 }: AIConsentModalProps) {
     const [agreedApp, setAgreedApp] = useState(false);
     const [agreedProvider, setAgreedProvider] = useState(false);
+
+    useEffect(() => {
+        if (!visible) {
+            setAgreedApp(false);
+            setAgreedProvider(false);
+        }
+    }, [visible]);
 
     const handleConsent = () => {
         if (agreedApp && agreedProvider) {

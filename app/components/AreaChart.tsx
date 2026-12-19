@@ -30,10 +30,6 @@ const AreaChart: React.FC<AreaChartProps> = ({
     noOfSections = 4,
 }) => {
     // Process data to ensure clean props for the library
-    // const chartData = (data.length > 0 ? data : [{ value: 0 }]).map((item) => ({
-    //     value: Number(item.value),
-    //     label: item.label,
-    // }));
     const chartData = data.map((item) => ({
         value: Number(item.value),
         label: item.label,
@@ -42,7 +38,7 @@ const AreaChart: React.FC<AreaChartProps> = ({
     const Y_AXIS_WIDTH = 50;
     const chartWidth = width ? width - Y_AXIS_WIDTH : undefined;
 
-    const maxValue = Math.max(...chartData.map((d) => d.value));
+    const maxValue = chartData.length ? Math.max(...chartData.map((d) => d.value)) : 0;
 
     return (
         <View style={styles.container}>

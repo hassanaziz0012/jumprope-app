@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { addRestDay, removeRestDay } from "../../lib/database";
+import { showToast } from "../../lib/toastState";
 import type { DayStreakData } from "../../lib/streaks";
 
 interface UseRestDayResult {
@@ -27,7 +28,12 @@ export function useRestDay(onUpdate?: () => Promise<void>): UseRestDayResult {
 
     const handleMarkRestDay = async () => {
         if (!selectedDay) return;
-        await addRestDay(selectedDay.dateStr);
+        try {
+            await addRestDay(selectedDay.dateStr);
+        } catch (e) {
+            console.error("Failed to mark rest day:", e);
+            showToast("Couldn't update the rest day. Please try again.", "error");
+        }
         setIsModalVisible(false);
         if (onUpdate) {
             await onUpdate();
@@ -36,7 +42,12 @@ export function useRestDay(onUpdate?: () => Promise<void>): UseRestDayResult {
 
     const handleRemoveRestDay = async () => {
         if (!selectedDay) return;
-        await removeRestDay(selectedDay.dateStr);
+        try {
+            await removeRestDay(selectedDay.dateStr);
+        } catch (e) {
+            console.error("Failed to remove rest day:", e);
+            showToast("Couldn't update the rest day. Please try again.", "error");
+        }
         setIsModalVisible(false);
         if (onUpdate) {
             await onUpdate();

@@ -10,7 +10,7 @@ interface AIToolCallCardProps {
     tool?: string;
     args?: Record<string, any>;
     completed?: boolean;
-    status?: "pending" | "approved" | "rejected";
+    status?: "pending" | "processing" | "approved" | "rejected";
     onApprove?: (id: string) => void;
     onReject?: (id: string) => void;
 }
@@ -33,7 +33,9 @@ export default function AIToolCallCard({
                 <Ionicons name={toolInfo.icon as keyof typeof Ionicons.glyphMap} size={18} color="#ff5526" />
                 <Text style={styles.toolCallTitle}>{toolInfo.title}</Text>
                 {completed ? (
-                    status === "pending" ? (
+                    status === "processing" ? (
+                        <ActivityIndicator size="small" color="#ccfa53" style={[styles.toolCallStatusIcon, { transform: [{ scale: 0.8 }] }]} />
+                    ) : status === "pending" ? (
                         <View style={styles.pendingBadge}>
                             <Text style={styles.pendingBadgeText}>Needs Approval</Text>
                         </View>

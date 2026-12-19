@@ -1,5 +1,3 @@
-import EventSource from "react-native-sse";
-
 export const getToolDisplayInfo = (toolName: string) => {
     switch (toolName) {
         case "get_workouts":
@@ -102,78 +100,37 @@ export const formatToolArgs = (toolName: string, args: Record<string, any> | und
 };
 
 import { getUserProfile } from "../models/userProfile";
-import { API_URL } from "../constants";
-import { showToast } from "../toastState";
+import { getDeviceTimeZone, openAgentStream, type AskAgentCallbacks } from "./stream";
 
-export interface AskAgentCallbacks {
-    onConversationId: (id?: string | null, title?: string | null) => void;
-    onStatus: (message: string) => void;
-    onToolCall: (tool: string, args?: Record<string, any>) => void;
-    onToolResult: (tool: string, result?: any) => void;
-    onFinalResponse: (text: string) => void;
-    onError: (message?: string) => void;
+export type { AskAgentCallbacks } from "./stream";
+
+export interface ToolDecision {
+    tool_call_id: string;
+    approved: boolean;
 }
 
-export const askAgent = async (text: string, conversation_id: string | null, callbacks: AskAgentCallbacks, continue_conversation: boolean = false) => {
+export const askAgent = async (
+    text: string,
+    conversation_id: string | null,
+    callbacks: AskAgentCallbacks,
+    continue_conversation: boolean = false,
+    tool_decisions?: ToolDecision[]
+) => {
     const profile = await getUserProfile();
-    const es = new EventSource(`${API_URL}/ask-agent`, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
+    return openAgentStream(
+        "/ask-agent",
+        {
             message: text,
             sync_token: profile?.sync_token || null,
             conversation_id,
-            continue_conversation
-        })
-    });
-
-    es.addEventListener("message", (event: any) => {
-        if (!event.data) return;
-
-        try {
-            const data = JSON.parse(event.data);
-
-            if (data.type === "conversation_id") {
-                callbacks.onConversationId(data.id, data.title);
-                return;
-            }
-
-            if (data.type === "status") {
-                callbacks.onStatus(data.message);
-            } else if (data.type === "tool_call") {
-                callbacks.onToolCall(data.tool, data.args);
-            } else if (data.type === "tool_result") {
-                callbacks.onToolResult(data.tool, data.result);
-            } else if (data.type === "final_response") {
-                callbacks.onFinalResponse(data.text);
-                es.close();
-            } else if (data.type === "error") {
-                const errMsg = data.message || "An error occurred during communication.";
-                showToast(errMsg, "error");
-                callbacks.onError(errMsg);
-                es.close();
-            } else if (data.type === "close") {
-                es.close();
-            }
-        } catch (err) {
-            console.error("Failed to parse SSE event data:", err);
+            continue_conversation,
+            timezone: getDeviceTimeZone(),
+            ...(tool_decisions && tool_decisions.length > 0 ? { tool_decisions } : {}),
+        },
+        callbacks,
+        {
+            defaultError: "An error occurred during communication.",
+            networkError: "Sorry, I encountered an error communicating with the server.",
         }
-    });
-
-    es.addEventListener("error", (error: any) => {
-        console.error("SSE error:", error);
-        // Ignore connection close events disguised as errors during normal operations
-        if (error && error.type === "error" && error.message && error.message.includes("closed")) {
-            return;
-        }
-
-        const errMsg = "Sorry, I encountered an error communicating with the server.";
-        showToast(errMsg, "error");
-        callbacks.onError(errMsg);
-        es.close();
-    });
-
-    return es;
+    );
 };

@@ -1,8 +1,8 @@
 import { useCallback, useState } from "react";
-import { View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import * as Sharing from "expo-sharing";
 import { captureRef } from "react-native-view-shot";
+import { showToast } from "../../lib/toastState";
 import { getWorkout, deleteWorkout as deleteWorkoutDb, type Workout } from "../../lib/database";
 
 export function useWorkoutDetails(id: string | string[] | undefined) {
@@ -36,13 +36,16 @@ export function useWorkoutDetails(id: string | string[] | undefined) {
     );
 
     const deleteWorkout = async () => {
-        if (!workoutId) return;
+        if (!workoutId || isDeleting) return false;
         setIsDeleting(true);
         try {
             await deleteWorkoutDb(workoutId);
             router.back();
+            return true;
         } catch (error) {
             console.error("Failed to delete workout:", error);
+            showToast("Couldn't delete the workout. Please try again.", "error");
+            return false;
         } finally {
             setIsDeleting(false);
         }
@@ -58,6 +61,7 @@ export function useWorkoutDetails(id: string | string[] | undefined) {
             await Sharing.shareAsync(uri);
         } catch (error) {
             console.error("Failed to share workout:", error);
+            showToast("Couldn't share the workout.", "error");
         } finally {
             setIsSharing(false);
         }

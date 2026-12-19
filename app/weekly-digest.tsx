@@ -24,10 +24,14 @@ export default function WeeklyDigestScreen() {
 
     const [user, setUser] = useState<UserProfile | null>(null);
     const [isConsentVisible, setIsConsentVisible] = useState(false);
+    const [profileLoaded, setProfileLoaded] = useState(false);
 
     useFocusEffect(
         useCallback(() => {
-            getUserProfile().then(setUser);
+            getUserProfile()
+                .then(setUser)
+                .catch((e) => console.error("Failed to load profile:", e))
+                .finally(() => setProfileLoaded(true));
         }, [])
     );
 
@@ -73,7 +77,7 @@ export default function WeeklyDigestScreen() {
                         Generate a personalized digest of your jump rope activity, 
                         progress, and insights from the past week.
                     </Text>
-                    {user?.ai_enabled ? (
+                    {!profileLoaded ? null : user?.ai_enabled ? (
                         <Button
                             title="Generate Digest"
                             onPress={generateDigest}

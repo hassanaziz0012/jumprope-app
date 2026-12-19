@@ -1,5 +1,6 @@
 import Button from "@/app/components/Button";
 import { getAllWorkouts } from "@/lib/database";
+import { csvText } from "@/lib/formatters";
 import { Ionicons } from "@expo/vector-icons";
 import { File, Paths } from "expo-file-system";
 import { useRouter } from "expo-router";
@@ -35,15 +36,21 @@ export default function ExportScreen() {
             // Create CSV rows
             const rows = workouts
                 .map((w) => {
-                    const date = new Date(w.date).toISOString();
-                    const notes = w.notes
-                        ? `"${w.notes.replace(/"/g, '""')}"`
-                        : ""; // Escape quotes in notes
-                    return `${date},${w.duration},${w.total_skips},${
-                        w.avg_skips_per_minute
-                    },${w.trips},${w.calories || ""},${
-                        w.heart_rate_avg || ""
-                    },${w.heart_rate_max || ""},${notes}`;
+                    const parsed = new Date(w.date);
+                    const date = isNaN(parsed.getTime())
+                        ? String(w.date ?? "")
+                        : parsed.toISOString();
+                    return [
+                        date,
+                        w.duration,
+                        w.total_skips,
+                        w.avg_skips_per_minute,
+                        w.trips,
+                        w.calories ?? "",
+                        w.heart_rate_avg ?? "",
+                        w.heart_rate_max ?? "",
+                        csvText(w.notes),
+                    ].join(",");
                 })
                 .join("\n");
 

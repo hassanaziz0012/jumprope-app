@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getGoals, Goals, updateGoal } from "../lib/database";
+import { showToast } from "../lib/toastState";
 import { goalTemplates, GoalKey, GoalTemplate } from "../lib/goalTemplates";
 
 export default function GoalsScreen() {
@@ -42,42 +43,48 @@ export default function GoalsScreen() {
         router.back();
     };
 
-    const handleGoalChange = async (key: GoalKey, value: string) => {
-        const numValue = value === "" ? null : parseFloat(value);
+    // Text currently being typed per goal (so "2." keeps its decimal point)
+    const [drafts, setDrafts] = useState<Partial<Record<GoalKey, string>>>({});
 
-        // Validate input
-        if (value !== "" && (isNaN(numValue!) || numValue! < 0)) {
+    const saveGoal = async (key: GoalKey, value: string) => {
+        const numValue = value === "" || value === "." ? null : parseFloat(value);
+        if (numValue !== null && (!Number.isFinite(numValue) || numValue < 0)) {
             return;
         }
 
-        // Update local state immediately for responsiveness
-        setGoals((prev) => ({
-            ...((prev ?? {
-                id: 0,
-                daily_skips: null,
-                weekly_skips: null,
-                weekly_workouts: null,
-                daily_calories: null,
-                weekly_calories: null,
-                weekly_duration: null,
-                skip_rate_goal: null,
-                updated_at: new Date().toISOString(),
-            }) as Goals),
-            [key]: numValue,
-        }));
+        setGoals((prev) =>
+            prev ? { ...prev, [key]: numValue } : prev
+        );
 
-        // Save to database
         setSavingKey(key);
         try {
-            await updateGoal(key, numValue);
+            await updateGoal(key as Parameters<typeof updateGoal>[0], numValue);
         } catch (error) {
             console.error("Error saving goal:", error);
+            showToast("Couldn't save your goal. Please try again.", "error");
         } finally {
             setSavingKey(null);
         }
     };
 
+    const handleDraftChange = (key: GoalKey, text: string) => {
+        if (!/^\d*\.?\d*$/.test(text)) return;
+        setDrafts((prev) => ({ ...prev, [key]: text }));
+    };
+
+    const commitDraft = async (key: GoalKey, textOverride?: string) => {
+        const text = textOverride ?? drafts[key];
+        if (text === undefined) return;
+        setDrafts((prev) => {
+            const { [key]: _removed, ...rest } = prev;
+            return rest;
+        });
+        await saveGoal(key, text);
+    };
+
     const getGoalValue = (key: GoalKey): string => {
+        const draft = drafts[key];
+        if (draft !== undefined) return draft;
         if (!goals) return "";
         const value = goals[key];
         return value !== null && value !== undefined ? String(value) : "";
@@ -113,11 +120,13 @@ export default function GoalsScreen() {
                         style={styles.input}
                         value={currentValue}
                         onChangeText={(text) =>
-                            handleGoalChange(template.key, text)
+                            handleDraftChange(template.key, text)
                         }
+                        onEndEditing={() => commitDraft(template.key)}
+                        onBlur={() => commitDraft(template.key)}
                         placeholder={template.placeholder}
                         placeholderTextColor="#666666"
-                        keyboardType="numeric"
+                        keyboardType="decimal-pad"
                     />
                     <Text style={styles.unitText}>{template.unit}</Text>
                     {isSaving && (
@@ -129,7 +138,7 @@ export default function GoalsScreen() {
                     )}
                     {!isSaving && currentValue !== "" && (
                         <Pressable
-                            onPress={() => handleGoalChange(template.key, "")}
+                            onPress={() => commitDraft(template.key, "")}
                             style={styles.clearButton}
                         >
                             <Ionicons

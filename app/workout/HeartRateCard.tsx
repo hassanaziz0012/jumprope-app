@@ -19,7 +19,7 @@ export default function HeartRateCard({ workout }: HeartRateCardProps) {
             </View>
 
             <View style={styles.statsRow}>
-                {workout.heart_rate_avg && (
+                {workout.heart_rate_avg != null && workout.heart_rate_avg > 0 && (
                     <View style={styles.stat}>
                         <Text style={styles.statValue}>
                             {workout.heart_rate_avg}
@@ -28,7 +28,7 @@ export default function HeartRateCard({ workout }: HeartRateCardProps) {
                     </View>
                 )}
 
-                {workout.heart_rate_max && (
+                {workout.heart_rate_max != null && workout.heart_rate_max > 0 && (
                     <View style={styles.stat}>
                         <Text style={styles.statValue}>
                             {workout.heart_rate_max}

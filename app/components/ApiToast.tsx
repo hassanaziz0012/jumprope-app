@@ -91,6 +91,9 @@ export function ApiToast() {
         };
     }, []);
 
+    const toastRef = useRef(toast);
+    toastRef.current = toast;
+
     const panResponder = useRef(
         PanResponder.create({
             onStartShouldSetPanResponder: () => true,
@@ -125,7 +128,7 @@ export function ApiToast() {
                     clearToastTimer();
                     timerRef.current = setTimeout(() => {
                         dismissToast("down");
-                    }, toast?.duration || 3000);
+                    }, toastRef.current?.duration || 3000);
                 }
             },
         })

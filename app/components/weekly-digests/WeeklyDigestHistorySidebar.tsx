@@ -3,16 +3,12 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Animated, Dimensi
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { getUserProfile } from "../../../lib/models/userProfile";
+import { showToast } from "../../../lib/toastState";
 import { apiClient, authHeaders } from "../../../lib/apiClient";
 
 interface WeeklyDigest {
     created_at: string;
     digest: string;
-}
-
-interface GroupedDigests {
-    title: string;
-    data: WeeklyDigest[];
 }
 
 interface WeeklyDigestHistorySidebarProps {
@@ -25,12 +21,14 @@ const SIDEBAR_WIDTH = Math.min(SCREEN_WIDTH * 0.8, 320);
 
 export default function WeeklyDigestHistorySidebar({ isOpen, onClose }: WeeklyDigestHistorySidebarProps) {
     const [slideAnim] = useState(new Animated.Value(SIDEBAR_WIDTH));
+    const [rendered, setRendered] = useState(false);
     const [loading, setLoading] = useState(false);
     const [groupedDigests, setGroupedDigests] = useState<{ title: string; data: WeeklyDigest[] }[]>([]);
     const router = useRouter();
 
     useEffect(() => {
         if (isOpen) {
+            setRendered(true);
             Animated.timing(slideAnim, {
                 toValue: 0,
                 duration: 300,
@@ -42,7 +40,9 @@ export default function WeeklyDigestHistorySidebar({ isOpen, onClose }: WeeklyDi
                 toValue: SIDEBAR_WIDTH,
                 duration: 300,
                 useNativeDriver: true,
-            }).start();
+            }).start(({ finished }) => {
+                if (finished) setRendered(false);
+            });
         }
     }, [isOpen]);
 
@@ -62,6 +62,9 @@ export default function WeeklyDigestHistorySidebar({ isOpen, onClose }: WeeklyDi
             if (data) {
                 groupDigestsByMonth(data);
             }
+        } catch (error) {
+            console.error("Failed to load weekly digests:", error);
+            showToast("Couldn't load your weekly digests.", "error");
         } finally {
             setLoading(false);
         }
@@ -128,8 +131,7 @@ export default function WeeklyDigestHistorySidebar({ isOpen, onClose }: WeeklyDi
         return stripped.length > 80 ? stripped.substring(0, 80) + "…" : stripped;
     };
 
-    // @ts-ignore - internal animated value access for performance optimization
-    if (!isOpen && (slideAnim as any)._value === SIDEBAR_WIDTH) {
+    if (!isOpen && !rendered) { // Fully closed: unmount entirely
         return null;
     }
 

@@ -1,3 +1,4 @@
+import { formatLongDate } from "../../lib/formatters";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import React from "react";
@@ -12,17 +13,6 @@ interface ShareableWorkoutCardProps {
 export default function ShareableWorkoutCard({
     workout,
 }: ShareableWorkoutCardProps) {
-    const formatDate = (dateString: string): string => {
-        const date = new Date(dateString);
-        return date.toLocaleDateString("en-US", {
-            weekday: "long",
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-        });
-    };
-
-
     const stats = [
         {
             label: "Duration",
@@ -66,7 +56,7 @@ export default function ShareableWorkoutCard({
         <View style={styles.container}>
             {/* Header / Date */}
             <View style={styles.header}>
-                <Text style={styles.date}>{formatDate(workout.date)}</Text>
+                <Text style={styles.date}>{formatLongDate(workout.date)}</Text>
                 {workout.trips === 0 && (
                     <View style={styles.perfectBadge}>
                         <Ionicons name="star" size={14} color="#ccfa53" />

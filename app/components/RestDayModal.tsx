@@ -4,7 +4,7 @@ import Button from "./Button";
 
 interface RestDayModalProps {
     visible: boolean;
-    date: string; // YYYY-MM-DD format
+    date?: string; // YYYY-MM-DD format (unused, kept for callers)
     dayLabel: string; // e.g., "Tuesday, Dec 31"
     isRestDay: boolean;
     hasWorkout: boolean;
@@ -15,7 +15,6 @@ interface RestDayModalProps {
 
 export default function RestDayModal({
     visible,
-    date,
     dayLabel,
     isRestDay,
     hasWorkout,

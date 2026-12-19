@@ -9,6 +9,7 @@ import {
     TimeRange,
 } from "../../lib/charts";
 import { Chart } from "../../lib/database";
+import { formatMetricLabel } from "../../lib/formatters";
 import AreaChart from "./AreaChart";
 import BarChart from "./BarChart";
 
@@ -25,15 +26,23 @@ export default function ChartDisplay({ chart, onDelete }: ChartDisplayProps) {
     const [data, setData] = useState<ChartDataPoint[]>([]);
 
     useEffect(() => {
+        let cancelled = false;
         const loadData = async () => {
-            const chartData = await getChartData(
-                chart.metric as Metric,
-                chart.time_range as TimeRange
-            );
-            setData(chartData);
+            try {
+                const chartData = await getChartData(
+                    chart.metric as Metric,
+                    chart.time_range as TimeRange
+                );
+                if (!cancelled) setData(chartData);
+            } catch (e) {
+                console.error("Failed to load chart data", e);
+            }
         };
         loadData();
-    }, [chart]);
+        return () => {
+            cancelled = true;
+        };
+    }, [chart.id, chart.metric, chart.time_range]);
 
     // Format title: "Metric"
     const formatTitle = (metric: string) => {
@@ -42,9 +51,7 @@ export default function ChartDisplay({ chart, onDelete }: ChartDisplayProps) {
         if (Object.values(METRICS).includes(metric as any)) {
             // Find key for this value? Or just format the string
             // e.g. "totalSkips" -> "Total Skips"
-            metricName = metric
-                .replace(/([A-Z])/g, " $1")
-                .replace(/^./, (str) => str.toUpperCase());
+            metricName = formatMetricLabel(metric);
         }
 
         return metricName;
