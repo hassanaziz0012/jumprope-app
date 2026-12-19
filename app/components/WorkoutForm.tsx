@@ -1,4 +1,3 @@
-import { trackGoals } from "@/lib/goalTracking";
 import { useEffect, useState } from "react";
 import {
     KeyboardAvoidingView,
@@ -10,6 +9,10 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CreateWorkoutInput, Workout } from "../../lib/database";
+import {
+    validateWorkoutForm,
+    type WorkoutFormErrors,
+} from "../../lib/workoutValidation";
 import Button from "./Button";
 import FormInput from "./form/FormInput";
 import FormTextArea from "./form/FormTextArea";
@@ -43,6 +46,7 @@ export default function WorkoutForm({
     const [maxHeartRate, setMaxHeartRate] = useState("");
     const [notes, setNotes] = useState("");
     const [isSaving, setIsSaving] = useState(false);
+    const [errors, setErrors] = useState<WorkoutFormErrors>({});
 
     // Pre-fill form data when initialData is provided
     useEffect(() => {
@@ -64,49 +68,59 @@ export default function WorkoutForm({
         }
     }, [initialData]);
 
-    const getTotalDurationSeconds = () => {
-        const mins = parseInt(durationMinutes, 10) || 0;
-        const secs = parseInt(durationSeconds, 10) || 0;
-        return mins * 60 + secs;
-    };
+    const currentFields = () => ({
+        minutes: durationMinutes,
+        seconds: durationSeconds,
+        totalSkips,
+        trips,
+        avgSkipsPerMinute,
+        calories,
+        avgHeartRate,
+        maxHeartRate,
+    });
 
     const handleSave = async () => {
-        const totalDuration = getTotalDurationSeconds();
-        if (totalDuration <= 0 || !totalSkips) {
-            return;
-        }
+        const { errors: found, values } = validateWorkoutForm(currentFields());
+        setErrors(found);
+        if (!values) return;
 
         setIsSaving(true);
         try {
             const dateToSave =
                 workoutDate?.toISOString() ?? new Date().toISOString();
+
+            // Pace: send it only if the user changed that field. When editing, a cleared field
+            // asks for recalculation (null); an unchanged one is left out so the model keeps it
+            // (or recalculates it if duration or skips changed).
+            const initialAvg = initialData?.avg_skips_per_minute?.toString() || "";
+            const avgChanged = !initialData || avgSkipsPerMinute !== initialAvg;
+            const avgToSend = avgChanged
+                ? values.avgSkipsPerMinute ?? (initialData ? null : undefined)
+                : undefined;
+
+            // When editing, a cleared optional field is sent as null so it is removed
+            const clearable = <T,>(v: T | null): T | null | undefined =>
+                v ?? (initialData ? null : undefined);
+
             await onSubmit({
                 date: dateToSave,
-                duration: totalDuration,
-                totalSkips: parseInt(totalSkips, 10),
-                avgSkipsPerMinute: avgSkipsPerMinute
-                    ? parseFloat(avgSkipsPerMinute)
-                    : undefined,
-                trips: trips ? parseInt(trips, 10) : 0,
-                calories: calories ? parseFloat(calories) : undefined,
-                heartRateAvg: avgHeartRate
-                    ? parseInt(avgHeartRate, 10)
-                    : undefined,
-                heartRateMax: maxHeartRate
-                    ? parseInt(maxHeartRate, 10)
-                    : undefined,
-                notes: notes || undefined,
+                duration: values.duration,
+                totalSkips: values.totalSkips,
+                avgSkipsPerMinute: avgToSend,
+                trips: values.trips,
+                calories: clearable(values.calories),
+                heartRateAvg: clearable(values.heartRateAvg),
+                heartRateMax: clearable(values.heartRateMax),
+                notes: notes.trim() ? notes : initialData ? null : undefined,
             });
-
-            // Track goals after successful save
-            try {
-                // We await this to ensure logging happens, but since it's local DB it's fast.
-                await trackGoals(dateToSave);
-            } catch (e) {
-                console.error("Failed to track goals:", e);
-            }
         } catch (error) {
             console.error("Failed to save workout:", error);
+            setErrors({
+                duration:
+                    error instanceof Error
+                        ? error.message
+                        : "Could not save the workout.",
+            });
         } finally {
             setIsSaving(false);
         }
@@ -126,11 +140,7 @@ export default function WorkoutForm({
                         title={submitLabel}
                         onPress={handleSave}
                         variant="ghost"
-                        disabled={
-                            getTotalDurationSeconds() <= 0 ||
-                            !totalSkips ||
-                            isSaving
-                        }
+                        disabled={isSaving}
                     />
                 </View>
 
@@ -150,6 +160,7 @@ export default function WorkoutForm({
                         setDurationMinutes={setDurationMinutes}
                         durationSeconds={durationSeconds}
                         setDurationSeconds={setDurationSeconds}
+                        error={errors.duration ?? errors.minutes ?? errors.seconds}
                     />
 
                     {/* Total Skips */}
@@ -158,6 +169,7 @@ export default function WorkoutForm({
                         label="Total Skips"
                         value={totalSkips}
                         onChangeText={setTotalSkips}
+                        error={errors.totalSkips}
                         placeholder="e.g. 500"
                         keyboardType="numeric"
                     />
@@ -168,6 +180,7 @@ export default function WorkoutForm({
                         label="Trips (interruptions)"
                         value={trips}
                         onChangeText={setTrips}
+                        error={errors.trips}
                         placeholder="e.g. 3"
                         keyboardType="numeric"
                     />
@@ -178,6 +191,7 @@ export default function WorkoutForm({
                         label="Avg Skips/min (optional)"
                         value={avgSkipsPerMinute}
                         onChangeText={setAvgSkipsPerMinute}
+                        error={errors.avgSkipsPerMinute}
                         placeholder="Auto-calculated if blank"
                         keyboardType="decimal-pad"
                     />
@@ -188,6 +202,7 @@ export default function WorkoutForm({
                         label="Calories (optional)"
                         value={calories}
                         onChangeText={setCalories}
+                        error={errors.calories}
                         placeholder="e.g. 150"
                         keyboardType="decimal-pad"
                     />
@@ -198,6 +213,7 @@ export default function WorkoutForm({
                         label="Avg Heart Rate - BPM (optional)"
                         value={avgHeartRate}
                         onChangeText={setAvgHeartRate}
+                        error={errors.avgHeartRate}
                         placeholder="e.g. 130"
                         keyboardType="numeric"
                     />
@@ -208,6 +224,7 @@ export default function WorkoutForm({
                         label="Max Heart Rate - BPM (optional)"
                         value={maxHeartRate}
                         onChangeText={setMaxHeartRate}
+                        error={errors.maxHeartRate}
                         placeholder="e.g. 165"
                         keyboardType="numeric"
                     />

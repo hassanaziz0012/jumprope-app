@@ -6,6 +6,7 @@ interface FormDurationInputProps {
     setDurationMinutes: (val: string) => void;
     durationSeconds: string;
     setDurationSeconds: (val: string) => void;
+    error?: string;
 }
 
 export default function FormDurationInput({
@@ -13,6 +14,7 @@ export default function FormDurationInput({
     setDurationMinutes,
     durationSeconds,
     setDurationSeconds,
+    error,
 }: FormDurationInputProps) {
     return (
         <View style={styles.inputGroup}>
@@ -46,11 +48,17 @@ export default function FormDurationInput({
                     <Text style={styles.durationLabel}>sec</Text>
                 </View>
             </View>
+            {!!error && <Text style={styles.errorText}>{error}</Text>}
         </View>
     );
 }
 
 const styles = StyleSheet.create({
+    errorText: {
+        color: "#ef4444",
+        fontSize: 13,
+        marginTop: 6,
+    },
     inputGroup: {
         marginBottom: 24,
     },
