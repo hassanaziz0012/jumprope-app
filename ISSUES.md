@@ -11,8 +11,9 @@ Verification: I read all of `lib/`, and two helper passes read every screen and 
 ## Status (2026-12-19 fix round, branch `claude/sleepy-cori-d8lvwn`)
 - **Fixed:** APP-1 to APP-6, APP-8 to APP-18, APP-21. App side of API-1 (read-only email), API-2 (record uuids), API-6 (approve/reject sent to server) and API-8 (rotated token saved).
 - **APP-7:** Sentry config left as is (decision); only logs that printed chat text and titles were removed.
-- **Partly fixed:** APP-19 (the day-circle, Shareable-card, chart-component and export-flow duplicates remain), APP-20 (package `name`/`version` and `react-dom`/`react-native-web` left alone).
-- **Known gap:** `/sync/user` still sends the API key on every profile sync, not only when it changes.
+- **Fixed:** APP-19 (all duplicates merged).
+- **Partly fixed:** APP-20 (package `name`/`version` and `react-dom`/`react-native-web` left alone).
+- **API key sync:** `/sync/user` now sends the AI API key only when it changed since the last successful sync (flag in secure store; also set on sign-in/sign-up).
 
 ---
 
