@@ -7,8 +7,8 @@ export interface ApiClientOptions extends Omit<RequestInit, "body"> {
     timeoutMs?: number; // Default 10000ms
     suppressToast?: boolean; // Default false
     throwOnError?: boolean; // Default false
-    // Default true. Set false where a 404 can also mean the route is missing,
-    // so that only a "User ... not found" reply clears the account.
+    // Default false: only a "User ... not found" reply clears the account, because a
+    // bare 404 can also mean a missing route or a replaced sync token.
     anyNotFoundIsMissingAccount?: boolean;
 }
 
@@ -67,7 +67,7 @@ export async function apiClient<T = any>(
         headers = {},
         body,
         method: methodOption,
-        anyNotFoundIsMissingAccount = true,
+        anyNotFoundIsMissingAccount = false,
         ...restOptions
     } = options;
 
@@ -138,7 +138,10 @@ export async function apiClient<T = any>(
             }
 
             const statusText = response.statusText ? ` ${response.statusText}` : "";
-            const formattedMsg = errorDetail
+            // A rate-limit reply carries a message meant for the user; show it as is
+            const formattedMsg = response.status === 429 && typeof errorDetail === "string" && errorDetail
+                ? errorDetail
+                : errorDetail
                 ? `API Error (${response.status}): ${errorDetail}`
                 : `Request failed with status ${response.status}${statusText}.`;
 

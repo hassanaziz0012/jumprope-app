@@ -1,8 +1,11 @@
 import { db } from "../database";
+import * as Crypto from "expo-crypto";
 import { scheduleStreakNotification } from "../notifications";
+import { validateWorkoutNumbers } from "../workoutValidation";
 
 export interface Workout {
     id: number;
+    uuid: string | null;
     date: string;
     duration: number; // in seconds
     total_skips: number;
@@ -17,21 +20,35 @@ export interface Workout {
     created_at: string;
 }
 
+/**
+ * Optional fields accept null as well as undefined. On create both mean "not set".
+ * On update, undefined keeps the stored value and null clears it.
+ */
 export interface CreateWorkoutInput {
     date?: string;
     duration: number; // in seconds
     totalSkips: number;
-    avgSkipsPerMinute?: number; // auto-calculated if not provided
-    trips?: number;
-    calories?: number;
-    heartRateAvg?: number;
-    heartRateMax?: number;
-    notes?: string;
+    avgSkipsPerMinute?: number | null; // auto-calculated if not provided
+    trips?: number | null;
+    calories?: number | null;
+    heartRateAvg?: number | null;
+    heartRateMax?: number | null;
+    notes?: string | null;
+}
+
+export type UpdateWorkoutInput = Partial<CreateWorkoutInput>;
+
+/** Picks the new value: undefined keeps the existing one, null clears it. */
+function pick<T>(next: T | null | undefined, existing: T | null): T | null {
+    return next === undefined ? existing : next;
 }
 
 export async function createWorkout(
     workout: CreateWorkoutInput
 ): Promise<number> {
+    const problem = validateWorkoutNumbers(workout);
+    if (problem) throw new Error(problem);
+
     // Auto-calculate avgSkipsPerMinute if not provided
     const avgSkipsPerMinute =
         workout.avgSkipsPerMinute ??
@@ -40,9 +57,10 @@ export async function createWorkout(
             : 0);
 
     const result = await db.runAsync(
-        `INSERT INTO workout (date, duration, total_skips, avg_skips_per_minute, trips, calories, heart_rate_avg, heart_rate_max, notes) 
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO workout (uuid, date, duration, total_skips, avg_skips_per_minute, trips, calories, heart_rate_avg, heart_rate_max, notes) 
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
+            Crypto.randomUUID(),
             workout.date ?? new Date().toISOString(),
             workout.duration,
             workout.totalSkips,
@@ -60,31 +78,42 @@ export async function createWorkout(
 
 export async function updateWorkout(
     id: number,
-    workout: Partial<CreateWorkoutInput>
+    workout: UpdateWorkoutInput
 ): Promise<void> {
     const existing = await getWorkout(id);
     if (!existing) {
         throw new Error(`Workout with id ${id} not found`);
     }
 
-    // Merge existing with updates
+    // Merge existing with updates: undefined keeps, null clears (where optional)
     const updated = {
         date: workout.date ?? existing.date,
         duration: workout.duration ?? existing.duration,
         totalSkips: workout.totalSkips ?? existing.total_skips,
         trips: workout.trips ?? existing.trips,
-        calories: workout.calories ?? existing.calories,
-        heartRateAvg: workout.heartRateAvg ?? existing.heart_rate_avg,
-        heartRateMax: workout.heartRateMax ?? existing.heart_rate_max,
-        notes: workout.notes ?? existing.notes,
+        calories: pick(workout.calories, existing.calories),
+        heartRateAvg: pick(workout.heartRateAvg, existing.heart_rate_avg),
+        heartRateMax: pick(workout.heartRateMax, existing.heart_rate_max),
+        notes: pick(workout.notes, existing.notes),
     };
 
-    // Recalculate avgSkipsPerMinute
+    // Keep the stored pace unless a new one is given, or the duration or skips changed
+    const recalculated =
+        updated.duration > 0 ? (updated.totalSkips / updated.duration) * 60 : 0;
+    const paceInputsChanged =
+        updated.duration !== existing.duration ||
+        updated.totalSkips !== existing.total_skips;
     const avgSkipsPerMinute =
         workout.avgSkipsPerMinute ??
-        (updated.duration > 0
-            ? (updated.totalSkips / updated.duration) * 60
-            : 0);
+        (paceInputsChanged || workout.avgSkipsPerMinute === null
+            ? recalculated
+            : existing.avg_skips_per_minute ?? recalculated);
+
+    const problem = validateWorkoutNumbers({
+        ...updated,
+        avgSkipsPerMinute,
+    });
+    if (problem) throw new Error(problem);
 
     await db.runAsync(
         `UPDATE workout SET 
@@ -97,10 +126,10 @@ export async function updateWorkout(
             updated.totalSkips,
             avgSkipsPerMinute,
             updated.trips,
-            updated.calories ?? null,
-            updated.heartRateAvg ?? null,
-            updated.heartRateMax ?? null,
-            updated.notes ?? null,
+            updated.calories,
+            updated.heartRateAvg,
+            updated.heartRateMax,
+            updated.notes,
             new Date().toISOString(),
             id,
         ]
@@ -162,8 +191,17 @@ export async function getUnsyncedWorkouts(): Promise<Workout[]> {
     );
 }
 
-export async function markWorkoutsAsSynced(ids: number[]): Promise<void> {
-    if (ids.length === 0) return;
-    const placeholders = ids.map(() => '?').join(',');
-    await db.runAsync(`UPDATE workout SET synced = 1 WHERE id IN (${placeholders})`, ids);
+/**
+ * Marks uploaded rows as synced, but only if they were not edited since they were read,
+ * so an edit made during the upload stays queued for the next sync.
+ */
+export async function markWorkoutsAsSynced(
+    sent: { id: number; updated_at: string | null }[]
+): Promise<void> {
+    for (const w of sent) {
+        await db.runAsync(
+            "UPDATE workout SET synced = 1 WHERE id = ? AND updated_at IS ?",
+            [w.id, w.updated_at ?? null]
+        );
+    }
 }

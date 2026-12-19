@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
     ActivityIndicator,
     FlatList,
@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getWorkouts, type Workout } from "../../lib/database";
-import WorkoutCard from "../components/WorkoutCard";
+import WorkoutCard from "../../components/WorkoutCard";
 
 const pageSize = 50;
 
@@ -20,6 +20,8 @@ export default function HistoryScreen() {
     const [isLoading, setIsLoading] = useState(true);
     const [isFetchingMore, setIsFetchingMore] = useState(false);
     const [hasMore, setHasMore] = useState(true);
+    const loadedCountRef = useRef(0);
+    const hasLoadedRef = useRef(false);
 
     useFocusEffect(
         useCallback(() => {
@@ -29,10 +31,15 @@ export default function HistoryScreen() {
 
     const loadWorkouts = async () => {
         try {
-            setIsLoading(true);
-            const data = await getWorkouts(pageSize, 0);
+            // Only show the full-screen loader the first time; on later focuses
+            // refresh in place so scroll position and loaded pages are kept.
+            if (!hasLoadedRef.current) setIsLoading(true);
+            const count = Math.max(pageSize, loadedCountRef.current);
+            const data = await getWorkouts(count, 0);
+            loadedCountRef.current = data.length;
+            hasLoadedRef.current = true;
             setWorkouts(data);
-            setHasMore(data.length === pageSize);
+            setHasMore(data.length === count);
         } catch (error) {
             console.error("Failed to load workouts:", error);
         } finally {
@@ -52,6 +59,7 @@ export default function HistoryScreen() {
                 setHasMore(false);
             }
 
+            loadedCountRef.current = currentCount + data.length;
             setWorkouts((prev) => [...prev, ...data]);
         } catch (error) {
             console.error("Failed to load more workouts:", error);

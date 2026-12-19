@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { createWorkout } from "../lib/database";
-import WorkoutForm from "./components/WorkoutForm";
+import WorkoutForm from "../components/WorkoutForm";
 
 export default function LogWorkoutScreen() {
     const router = useRouter();

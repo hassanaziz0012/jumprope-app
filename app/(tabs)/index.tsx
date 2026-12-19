@@ -3,11 +3,9 @@ import { useCallback, useState } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-    addRestDay,
     getCharts,
     getUserProfile,
     getWorkouts,
-    removeRestDay,
     type Chart,
     type UserProfile,
     type Workout,
@@ -18,13 +16,14 @@ import {
     getWeeklyStreakData,
     type DayStreakData,
 } from "../../lib/streaks";
-import Button from "../components/Button";
-import ChartDisplay from "../components/ChartDisplay";
-import FloatingActionButton from "../components/FloatingActionButton";
-import GoalTrackingCard from "../components/GoalTrackingCard";
-import RestDayModal from "../components/RestDayModal";
-import StreakCard from "../components/StreakCard";
-import WorkoutCard from "../components/WorkoutCard";
+import Button from "../../components/Button";
+import ChartDisplay from "../../components/ChartDisplay";
+import FloatingActionButton from "../../components/FloatingActionButton";
+import GoalTrackingCard from "../../components/GoalTrackingCard";
+import RestDayModal from "../../components/RestDayModal";
+import StreakCard from "../../components/StreakCard";
+import WorkoutCard from "../../components/WorkoutCard";
+import { useRestDay } from "../../hooks/useRestDay";
 
 export default function HomeScreen() {
     const router = useRouter();
@@ -38,8 +37,6 @@ export default function HomeScreen() {
     // Streak state
     const [currentStreak, setCurrentStreak] = useState(0);
     const [weeklyData, setWeeklyData] = useState<DayStreakData[]>([]);
-    const [selectedDay, setSelectedDay] = useState<DayStreakData | null>(null);
-    const [isRestDayModalVisible, setIsRestDayModalVisible] = useState(false);
 
     useFocusEffect(
         useCallback(() => {
@@ -98,36 +95,18 @@ export default function HomeScreen() {
         router.push("/history");
     };
 
-    const handleDayPress = (day: DayStreakData) => {
-        setSelectedDay(day);
-        setIsRestDayModalVisible(true);
-    };
+    const {
+        selectedDay,
+        isModalVisible: isRestDayModalVisible,
+        openModal: handleDayPress,
+        closeModal: closeRestDayModal,
+        handleMarkRestDay,
+        handleRemoveRestDay,
+        formatDayLabel,
+    } = useRestDay(loadStreakData);
 
     const handleStreakCardPress = () => {
         router.push("/streak-history");
-    };
-
-    const handleMarkRestDay = async () => {
-        if (!selectedDay) return;
-        await addRestDay(selectedDay.dateStr);
-        setIsRestDayModalVisible(false);
-        await loadStreakData();
-    };
-
-    const handleRemoveRestDay = async () => {
-        if (!selectedDay) return;
-        await removeRestDay(selectedDay.dateStr);
-        setIsRestDayModalVisible(false);
-        await loadStreakData();
-    };
-
-    const formatDayLabel = (day: DayStreakData): string => {
-        const options: Intl.DateTimeFormatOptions = {
-            weekday: "long",
-            month: "short",
-            day: "numeric",
-        };
-        return day.date.toLocaleDateString("en-US", options);
     };
 
     const greeting = user?.name ? `Hello, ${user.name}` : "Hello, Athlete";
@@ -226,13 +205,12 @@ export default function HomeScreen() {
             {selectedDay && (
                 <RestDayModal
                     visible={isRestDayModalVisible}
-                    date={selectedDay.dateStr}
                     dayLabel={formatDayLabel(selectedDay)}
                     isRestDay={selectedDay.isRestDay}
                     hasWorkout={selectedDay.hasWorkout}
                     onMarkRestDay={handleMarkRestDay}
                     onRemoveRestDay={handleRemoveRestDay}
-                    onClose={() => setIsRestDayModalVisible(false)}
+                    onClose={() => closeRestDayModal()}
                 />
             )}
         </View>

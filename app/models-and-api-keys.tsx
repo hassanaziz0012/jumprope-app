@@ -14,8 +14,9 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getUserProfile, saveUserProfile, type AIProvider } from "../lib/database";
 import { syncUserProfile } from "../lib/sync";
+import { showToast } from "../lib/toastState";
 import { apiClient } from "../lib/apiClient";
-import Button from "./components/Button";
+import Button from "../components/Button";
 
 const PROVIDERS = [
     { id: "Claude", name: "Claude", subtitle: "Anthropic", icon: "chatbox-ellipses-outline" },
@@ -41,7 +42,7 @@ export default function ModelsAndApiKeysScreen() {
     const [isModelsLoading, setIsModelsLoading] = useState(false);
     const [modelsError, setModelsError] = useState<string | null>(null);
 
-    const isInitialMount = useRef(true);
+    const latestModelsRequest = useRef(0);
 
     // Warning modals state
     const [showIncompleteModal, setShowIncompleteModal] = useState(false);
@@ -51,23 +52,26 @@ export default function ModelsAndApiKeysScreen() {
     const [leaveAction, setLeaveAction] = useState<any>(null);
 
     const hasSavedRef = useRef(false);
-    const initialProviderRef = useRef<AIProvider | null>(null);
-    const initialApiKeyRef = useRef("");
 
     const loadModels = async (provider: AIProvider) => {
+        const requestId = ++latestModelsRequest.current;
         setIsModelsLoading(true);
         setModelsError(null);
         try {
             const data = await apiClient("/models/available");
+            if (requestId !== latestModelsRequest.current) return; // stale response
             const key = provider.toLowerCase();
             const models = data[key] || [];
             setAvailableModels(models);
         } catch (error: any) {
+            if (requestId !== latestModelsRequest.current) return;
             console.error("Error fetching available models:", error);
             setAvailableModels([]);
             setModelsError("Failed to fetch latest models. Please check your network and API server.");
         } finally {
-            setIsModelsLoading(false);
+            if (requestId === latestModelsRequest.current) {
+                setIsModelsLoading(false);
+            }
         }
     };
 
@@ -80,17 +84,12 @@ export default function ModelsAndApiKeysScreen() {
                         setSelectedProvider(profile.ai_provider);
                         setApiKey(profile.api_key);
                         setSelectedModel(profile.ai_model);
-                        initialProviderRef.current = profile.ai_provider;
-                        initialApiKeyRef.current = profile.api_key;
                     }
                 }
             } catch (error) {
                 console.error("Error loading model settings:", error);
             } finally {
                 setIsLoading(false);
-                setTimeout(() => {
-                    isInitialMount.current = false;
-                }, 100);
             }
         };
         loadSettings();
@@ -99,16 +98,19 @@ export default function ModelsAndApiKeysScreen() {
     useEffect(() => {
         if (selectedProvider) {
             loadModels(selectedProvider);
-            if (!isInitialMount.current) {
-                setSelectedModel(null);
-            }
         } else {
+            latestModelsRequest.current++;
             setAvailableModels([]);
-            if (!isInitialMount.current) {
-                setSelectedModel(null);
-            }
         }
     }, [selectedProvider]);
+
+    // Picking a different provider invalidates the model and the key, which belong to the old provider
+    const handleSelectProvider = (provider: AIProvider) => {
+        if (provider === selectedProvider) return;
+        setSelectedProvider(provider);
+        setSelectedModel(null);
+        setApiKey("");
+    };
 
     // Intercept back navigation when both options are unfilled
     useEffect(() => {
@@ -160,13 +162,17 @@ export default function ModelsAndApiKeysScreen() {
                 );
 
                 // Trigger synchronization with backend
-                await syncUserProfile();
+                const synced = await syncUserProfile();
+                if (!synced) {
+                    showToast("Saved on this device, but syncing to the server failed. AI features may not work until it syncs.", "warning", 5000);
+                }
 
                 hasSavedRef.current = true;
                 router.back();
             }
         } catch (error) {
             console.error("Error saving AI model settings:", error);
+            showToast("Couldn't save your AI settings. Please try again.", "error");
         } finally {
             setIsSaving(false);
         }
@@ -229,7 +235,7 @@ export default function ModelsAndApiKeysScreen() {
                                         isLastSingle && { width: "100%" },
                                         isSelected && styles.cardSelected,
                                     ]}
-                                    onPress={() => setSelectedProvider(provider.id as AIProvider)}
+                                    onPress={() => handleSelectProvider(provider.id as AIProvider)}
                                 >
                                     <View
                                         style={[

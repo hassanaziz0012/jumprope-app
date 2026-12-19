@@ -1,7 +1,9 @@
+import * as Crypto from "expo-crypto";
 import { db } from "../database";
 
 export interface Goals {
     id: number;
+    uuid: string | null;
     daily_skips: number | null;
     weekly_skips: number | null;
     weekly_workouts: number | null;
@@ -19,7 +21,7 @@ export async function getGoals(): Promise<Goals | null> {
 }
 
 export async function updateGoal(
-    goalType: keyof Omit<Goals, "id" | "updated_at">,
+    goalType: keyof Omit<Goals, "id" | "uuid" | "synced" | "updated_at">,
     value: number | null
 ): Promise<void> {
     const existing = await getGoals();
@@ -29,14 +31,15 @@ export async function updateGoal(
             [value, existing.id]
         );
     } else {
-        await db.runAsync(`INSERT INTO goals (${goalType}) VALUES (?)`, [
+        await db.runAsync(`INSERT INTO goals (uuid, ${goalType}) VALUES (?, ?)`, [
+            Crypto.randomUUID(),
             value,
         ]);
     }
 }
 
 export async function clearGoal(
-    goalType: keyof Omit<Goals, "id" | "updated_at">
+    goalType: keyof Omit<Goals, "id" | "uuid" | "synced" | "updated_at">
 ): Promise<void> {
     await updateGoal(goalType, null);
 }
@@ -46,6 +49,12 @@ export async function getUnsyncedGoals(): Promise<Goals | null> {
     return result ?? null;
 }
 
-export async function markGoalAsSynced(id: number): Promise<void> {
-    await db.runAsync("UPDATE goals SET synced = 1 WHERE id = ?", [id]);
+export async function markGoalAsSynced(
+    id: number,
+    sentUpdatedAt: string | null
+): Promise<void> {
+    await db.runAsync(
+        "UPDATE goals SET synced = 1 WHERE id = ? AND updated_at IS ?",
+        [id, sentUpdatedAt ?? null]
+    );
 }

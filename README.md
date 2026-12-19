@@ -10,7 +10,7 @@ A couple months ago, I started using a jumprope to improve my cardio and lose so
 
 I designed this app with a couple simple rules in mind:
 
--   **Offline-first**: All your data stays on your device. No accounts, no cloud sync, no subscriptions.
+-   **Offline-first**: The app works fully offline and your data stays on your device by default. Accounts, cloud sync and the AI coach are optional and off by default, and there are no subscriptions.
 -   **Minimal & focused**: One thing, done exceptionally well.
 -   **Delightful UX**: Because if the UX isn't satisfying, I know I won't use it consistently.
 

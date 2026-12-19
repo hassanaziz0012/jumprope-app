@@ -11,15 +11,15 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
     getAllWorkouts,
     getUserProfile,
+    saveUserProfile,
     type UserProfile,
 } from "../../lib/database";
-import ProfileCard from "../components/ProfileCard";
-import SettingsItem from "../components/SettingsItem";
-import { type LifetimeStats } from "../components/ShareableLifetimeCard";
-import AIConsentModal from "../components/AIConsentModal";
-import AboutModal from "../components/settings/AboutModal";
-import ShareLifetimeModal from "../components/settings/ShareLifetimeModal";
-import { saveUserProfile } from "../../lib/database";
+import ProfileCard from "../../components/ProfileCard";
+import SettingsItem from "../../components/SettingsItem";
+import { type LifetimeStats } from "../../components/ShareableLifetimeCard";
+import AIConsentModal from "../../components/AIConsentModal";
+import AboutModal from "../../components/settings/AboutModal";
+import ShareLifetimeModal from "../../components/settings/ShareLifetimeModal";
 import { scheduleWeeklyDigestNotification } from "../../lib/notifications";
 
 export default function SettingsScreen() {

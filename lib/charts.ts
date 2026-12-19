@@ -1,4 +1,5 @@
 import { getRecentWorkouts, Workout } from "./database";
+import { toYYYYMMDD } from "./dates";
 
 // ============ Constants ============
 
@@ -45,7 +46,7 @@ export async function getChartData(
     timeRange: TimeRange
 ): Promise<ChartDataPoint[]> {
     const days = getDaysFromTimeRange(timeRange);
-    const workouts = await getRecentWorkouts(days);
+    const workouts = await getRecentWorkouts(days + 1);
     const aggregated = aggregateWorkoutsByDate(workouts, days, metric);
     return aggregated;
 }
@@ -81,9 +82,8 @@ function aggregateWorkoutsByDate(
     const workoutsByDate = new Map<string, Workout[]>();
 
     workouts.forEach((w) => {
-        // Assuming date is in ISO format, take the YYYY-MM-DD part
-        // Adjust logic if timezone handling is critical, but for now simple slicing is safer than UTC conversion issues locally
-        const dateKey = w.date.split("T")[0];
+        // Workout dates are stored as UTC ISO strings; bucket by local day
+        const dateKey = toYYYYMMDD(new Date(w.date));
         if (!workoutsByDate.has(dateKey)) {
             workoutsByDate.set(dateKey, []);
         }
@@ -96,7 +96,7 @@ function aggregateWorkoutsByDate(
     for (let i = days - 1; i >= 0; i--) {
         const d = new Date(today);
         d.setDate(today.getDate() - i);
-        const dateKey = d.toISOString().split("T")[0];
+        const dateKey = toYYYYMMDD(d);
 
         const dayWorkouts = workoutsByDate.get(dateKey) || [];
         const value = calculateMetricValue(dayWorkouts, metric);

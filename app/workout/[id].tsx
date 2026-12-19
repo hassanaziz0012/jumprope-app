@@ -2,22 +2,21 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import {
-    Modal,
-    Pressable,
     ScrollView,
     StyleSheet,
     Text,
     View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useWorkoutDetails } from "../hooks/useWorkoutDetails";
-import Button from "../components/Button";
-import ConfirmationModal from "../components/ConfirmationModal";
-import WorkoutDetailHeader from "./WorkoutDetailHeader";
-import WorkoutMainStats from "./WorkoutMainStats";
-import HeartRateCard from "./HeartRateCard";
-import ShareWorkoutModal from "./ShareWorkoutModal";
-import WorkoutNotFound from "./WorkoutNotFound";
+import { useWorkoutDetails } from "../../hooks/useWorkoutDetails";
+import Button from "../../components/Button";
+import ConfirmationModal from "../../components/ConfirmationModal";
+import WorkoutDetailHeader from "../../components/workout/WorkoutDetailHeader";
+import WorkoutMainStats from "../../components/workout/WorkoutMainStats";
+import HeartRateCard from "../../components/workout/HeartRateCard";
+import ShareWorkoutModal from "../../components/workout/ShareWorkoutModal";
+import WorkoutNotFound from "../../components/workout/WorkoutNotFound";
+import { formatLongDate, formatTimeOfDay } from "../../lib/formatters";
 
 export default function WorkoutDetailScreen() {
     const router = useRouter();
@@ -35,32 +34,13 @@ export default function WorkoutDetailScreen() {
     const [showShareModal, setShowShareModal] = useState(false);
     const cardRef = useRef<View>(null);
 
-    const formatDate = (dateString: string): string => {
-        const date = new Date(dateString);
-        return date.toLocaleDateString("en-US", {
-            weekday: "long",
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-        });
-    };
-
-    const formatTime = (dateString: string): string => {
-        const date = new Date(dateString);
-        return date.toLocaleTimeString("en-US", {
-            hour: "numeric",
-            minute: "2-digit",
-            hour12: true,
-        });
-    };
-
     const handleEdit = () => {
         router.push(`/workout/edit?id=${id}`);
     };
 
     const handleDelete = async () => {
-        await deleteWorkout();
-        setShowDeleteModal(false);
+        const ok = await deleteWorkout();
+        if (!ok) setShowDeleteModal(false);
     };
 
     const handleShare = async () => {
@@ -97,8 +77,8 @@ export default function WorkoutDetailScreen() {
             >
                 {/* Date & Time */}
                 <View style={styles.dateSection}>
-                    <Text style={styles.date}>{formatDate(workout.date)}</Text>
-                    <Text style={styles.time}>{formatTime(workout.date)}</Text>
+                    <Text style={styles.date}>{formatLongDate(workout.date)}</Text>
+                    <Text style={styles.time}>{formatTimeOfDay(workout.date)}</Text>
                 </View>
 
                 {/* Perfect Badge */}
@@ -136,7 +116,7 @@ export default function WorkoutDetailScreen() {
                         <View style={styles.timestampRow}>
                             <Ionicons name="calendar-outline" size={14} color="#666666" />
                             <Text style={styles.timestampText}>
-                                {formatDate(workout.created_at)} at {formatTime(workout.created_at)}
+                                {formatLongDate(workout.created_at)} at {formatTimeOfDay(workout.created_at)}
                             </Text>
                         </View>
                     )}
@@ -144,7 +124,7 @@ export default function WorkoutDetailScreen() {
                         <View style={styles.timestampRow}>
                             <Ionicons name="sync-outline" size={14} color="#666666" />
                             <Text style={styles.timestampText}>
-                                {formatDate(workout.updated_at)} at {formatTime(workout.updated_at)}
+                                {formatLongDate(workout.updated_at)} at {formatTimeOfDay(workout.updated_at)}
                             </Text>
                         </View>
                     )}

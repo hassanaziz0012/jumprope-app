@@ -14,15 +14,17 @@ import {
     View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { getUserProfile, saveUserProfile } from "../lib/database";
+import { getUserProfile, saveUserProfile, saveAuthUserProfile } from "../lib/database";
 import { apiClient } from "../lib/apiClient";
-import Button from "./components/Button";
+import Button from "../components/Button";
 
 export default function ProfileScreen() {
     const router = useRouter();
     const insets = useSafeAreaInsets();
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
+    // Once signed in, the email is the login and can only be read here
+    const [emailLocked, setEmailLocked] = useState(false);
     const [imageUri, setImageUri] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
 
@@ -47,6 +49,7 @@ export default function ProfileScreen() {
         if (profile) {
             setName(profile.name);
             setEmail(profile.email || "");
+            setEmailLocked(!!profile.sync_token && !!profile.email);
             setImageUri(profile.image);
         }
     };
@@ -111,7 +114,7 @@ export default function ProfileScreen() {
 
             await saveUserProfile(
                 name.trim(),
-                email.trim() || undefined,
+                emailLocked ? undefined : email.trim() || undefined,
                 finalImageUri || undefined
             );
             router.back();
@@ -155,7 +158,7 @@ export default function ProfileScreen() {
 
         setIsChangingPassword(true);
         try {
-            await apiClient("/auth/change-password", {
+            const res = await apiClient<{ sync_token?: string }>("/auth/change-password", {
                 method: "POST",
                 body: {
                     email: email.trim(),
@@ -165,6 +168,18 @@ export default function ProfileScreen() {
                 suppressToast: true,
                 throwOnError: true,
             });
+
+            // The server rotates the sync token on a password change; keep the new one
+            if (res?.sync_token) {
+                const profile = await getUserProfile();
+                if (profile) {
+                    await saveAuthUserProfile({
+                        name: profile.name,
+                        email: profile.email ?? email.trim(),
+                        syncToken: res.sync_token,
+                    });
+                }
+            }
 
             setPasswordStatusMsg({
                 text: "Password updated successfully!",
@@ -246,9 +261,12 @@ export default function ProfileScreen() {
                     </View>
 
                     <View style={styles.inputGroup}>
-                        <Text style={styles.label}>Email (optional)</Text>
+                        <Text style={styles.label}>
+                            {emailLocked ? "Email (your login)" : "Email (optional)"}
+                        </Text>
                         <TextInput
-                            style={styles.input}
+                            style={[styles.input, emailLocked && { opacity: 0.6 }]}
+                            editable={!emailLocked}
                             value={email}
                             onChangeText={setEmail}
                             placeholder="Enter your email"

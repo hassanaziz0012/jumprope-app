@@ -4,14 +4,8 @@ import { getCurrentStreak } from "./streaks";
 import { getWorkoutsByDateRange } from "./models/workout";
 import { getRestDays } from "./models/restDays";
 import { getUserProfile } from "./models/userProfile";
+import { localDayRangeToISO, toYYYYMMDD } from "./dates";
 
-// Helper to format date as YYYY-MM-DD
-function toYYYYMMDD(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-}
 
 const STREAK_NOTIFICATION_ID = "streak_reminder";
 const WEEKLY_DIGEST_NOTIFICATION_ID = "weekly_digest_reminder";
@@ -86,7 +80,8 @@ export async function scheduleStreakNotification(): Promise<void> {
     const endStr = toYYYYMMDD(endSearchDate);
 
     // Fetch existing workouts and rest days for the upcoming 7 days
-    const workouts = await getWorkoutsByDateRange(startStr, endStr + "T23:59:59");
+    const range = localDayRangeToISO(startStr, endStr);
+    const workouts = await getWorkoutsByDateRange(range.start, range.end);
     const restDays = await getRestDays(startStr, endStr);
 
     const activeDates = new Set<string>();

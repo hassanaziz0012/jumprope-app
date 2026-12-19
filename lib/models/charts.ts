@@ -1,7 +1,9 @@
+import * as Crypto from "expo-crypto";
 import { db } from "../database";
 
 export interface Chart {
     id: number;
+    uuid: string | null;
     metric: string;
     time_range: string;
     type: string;
@@ -17,8 +19,8 @@ export interface CreateChartInput {
 
 export async function addChart(chart: CreateChartInput): Promise<void> {
     await db.runAsync(
-        "INSERT INTO charts (metric, time_range, type) VALUES (?, ?, ?)",
-        [chart.metric, chart.timeRange, chart.type]
+        "INSERT INTO charts (uuid, metric, time_range, type) VALUES (?, ?, ?, ?)",
+        [Crypto.randomUUID(), chart.metric, chart.timeRange, chart.type]
     );
 }
 

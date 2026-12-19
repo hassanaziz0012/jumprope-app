@@ -36,16 +36,18 @@ describe("calculateStreak", () => {
         expect(await calculateStreak(new Date(2026, 2, 12, 18))).toBe(2);
     });
 
-    // Known bug APP-1 (see ISSUES.md): in a zone behind UTC an evening workout
-    // is stored with the next day's UTC date and falls outside today's query.
-    // `test.failing` passes while the bug exists. When APP-1 is fixed, change
-    // it to `it` so the test guards against regressions.
-    const behindUtc = new Date(2026, 2, 12, 12).getTimezoneOffset() >= 3 * 60; // 9 pm local is next day in UTC
-    (behindUtc ? test.failing : test.skip)(
-        "counts an evening workout on its local day (APP-1)",
-        async () => {
-            mockWorkouts = [workoutAt(2026, 3, 12, 21)];
-            expect(await calculateStreak(new Date(2026, 2, 12, 22))).toBe(1);
-        }
-    );
+    it("counts an evening workout on its local day (APP-1)", async () => {
+        mockWorkouts = [workoutAt(2026, 3, 12, 21)];
+        expect(await calculateStreak(new Date(2026, 2, 12, 22))).toBe(1);
+    });
+
+    it("counts an early-morning workout on its local day (APP-1)", async () => {
+        mockWorkouts = [workoutAt(2026, 3, 12, 1)];
+        expect(await calculateStreak(new Date(2026, 2, 12, 22))).toBe(1);
+    });
+
+    it("does not count a workout from the next local day", async () => {
+        mockWorkouts = [workoutAt(2026, 3, 13, 0)];
+        expect(await calculateStreak(new Date(2026, 2, 12, 22))).toBe(0);
+    });
 });

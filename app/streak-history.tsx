@@ -8,9 +8,9 @@ import {
     getMonthlyStreakData,
     type DayStreakData,
 } from "../lib/streaks";
-import RestDayModal from "./components/RestDayModal";
-import StreakCalendar from "./components/StreakCalendar";
-import { useRestDay } from "./hooks/useRestDay";
+import RestDayModal from "../components/RestDayModal";
+import StreakCalendar from "../components/StreakCalendar";
+import { useRestDay } from "../hooks/useRestDay";
 
 export default function StreakHistoryScreen() {
     const router = useRouter();

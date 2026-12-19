@@ -1,5 +1,5 @@
 import { registerWidgetTaskHandler } from "react-native-android-widget";
-import { LogWorkoutWidget } from "./components/LogWorkoutWidget";
+import { LogWorkoutWidget } from "../components/LogWorkoutWidget";
 
 /**
  * Widget Task Handler
@@ -24,17 +24,8 @@ registerWidgetTaskHandler(async ({ widgetAction, renderWidget }) => {
             renderWidget(<LogWorkoutWidget />);
             break;
 
-        case "WIDGET_DELETED":
-            // Widget was removed - cleanup if needed
-            // For a static widget like ours, nothing to clean up
-            break;
-
-        case "WIDGET_CLICK":
-            // Custom click actions would be handled here
-            // We use OPEN_URI instead, so this won't be called for taps
-            break;
-
         default:
-            console.log(`Unknown widget action: ${widgetAction}`);
+            // WIDGET_DELETED / WIDGET_CLICK need no handling for this static widget
+            break;
     }
 });

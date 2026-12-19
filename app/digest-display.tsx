@@ -3,8 +3,8 @@ import { StyleSheet, Text, View, ScrollView, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import MarkdownDisplay from "./components/MarkdownDisplay";
-import ReportAIContent from "./components/ai/ReportAIContent";
+import MarkdownDisplay from "../components/MarkdownDisplay";
+import ReportAIContent from "../components/ai/ReportAIContent";
 
 export default function DigestDisplayScreen() {
     const insets = useSafeAreaInsets();

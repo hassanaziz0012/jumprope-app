@@ -1,11 +1,12 @@
 import { getRestDays, getWorkoutsByDateRange } from "./database";
+import { localDayRangeToISO, toYYYYMMDD } from "./dates";
 
-// Helper to format date as YYYY-MM-DD (local time)
-export function toYYYYMMDD(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
+export { toYYYYMMDD };
+
+/** Workouts on the local days startDay..endDay (YYYY-MM-DD, inclusive). */
+async function getWorkoutsForLocalDays(startDay: string, endDay: string) {
+    const { start, end } = localDayRangeToISO(startDay, endDay);
+    return getWorkoutsByDateRange(start, end);
 }
 
 // Helper to subtract days
@@ -49,10 +50,7 @@ export async function calculateStreak(
     // but better to fetch wider range to be safe.
 
     // Let's just fetch all workouts for the last X days.
-    const workouts = await getWorkoutsByDateRange(
-        startStr,
-        endStr + "T23:59:59"
-    );
+    const workouts = await getWorkoutsForLocalDays(startStr, endStr);
     const restDays = await getRestDays(startStr, endStr);
 
     const activeDates = new Set<string>();
@@ -113,30 +111,6 @@ export async function getCurrentStreak(): Promise<number> {
     return streak;
 }
 
-/**
- * Returns streak maintained over the last 7 days (including today).
- * This is effectively `min(currentStreak, 7)` if current streak extends back that far?
- * Or "streak calculated ending today, limited to 7 days lookback".
- * User said: "get the streak for the last week... These can just reuse that function with predefined arguments."
- */
-export async function getStreakLastWeek(): Promise<number> {
-    const today = new Date();
-    const start = subDays(today, 6); // 7 days total: today + 6 days back
-    return calculateStreak(today, start);
-}
-
-export async function getStreakLastMonth(): Promise<number> {
-    const today = new Date();
-    const start = subDays(today, 29); // 30 days total
-    return calculateStreak(today, start);
-}
-
-export async function getStreakLast90Days(): Promise<number> {
-    const today = new Date();
-    const start = subDays(today, 89); // 90 days total
-    return calculateStreak(today, start);
-}
-
 export interface DayStreakData {
     date: Date;
     dateStr: string;
@@ -168,10 +142,7 @@ export async function getWeeklyStreakData(): Promise<DayStreakData[]> {
     const sundayStr = toYYYYMMDD(sunday);
 
     // Fetch workouts and rest days for this week
-    const workouts = await getWorkoutsByDateRange(
-        mondayStr,
-        sundayStr + "T23:59:59"
-    );
+    const workouts = await getWorkoutsForLocalDays(mondayStr, sundayStr);
     const restDays = await getRestDays(mondayStr, sundayStr);
 
     // Create a set of workout dates
@@ -226,10 +197,7 @@ export async function getMonthlyStreakData(
     const lastDayStr = toYYYYMMDD(lastDay);
 
     // Fetch workouts and rest days for this month
-    const workouts = await getWorkoutsByDateRange(
-        firstDayStr,
-        lastDayStr + "T23:59:59"
-    );
+    const workouts = await getWorkoutsForLocalDays(firstDayStr, lastDayStr);
     const restDays = await getRestDays(firstDayStr, lastDayStr);
 
     // Create a set of workout dates

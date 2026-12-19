@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs, useRouter } from "expo-router";
 import { useEffect } from "react";
-import { getUserProfile } from "../../lib/database";
+import { dbReady, getUserProfile } from "../../lib/database";
 
 export default function TabLayout() {
     const router = useRouter();
@@ -11,8 +11,7 @@ export default function TabLayout() {
 
         const checkProfile = async () => {
             try {
-                // Short wait to ensure RootLayout's initDatabase() queues its execAsync first
-                await new Promise(resolve => setTimeout(resolve, 500));
+                await dbReady();
                 const profile = await getUserProfile();
 
                 if (isMounted && (!profile || !profile.name)) {

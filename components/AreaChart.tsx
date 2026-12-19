@@ -1,0 +1,78 @@
+import React from "react";
+import { StyleSheet, View } from "react-native";
+import { LineChart } from "react-native-gifted-charts";
+import { getChartWidth, sharedChartProps } from "./chartBase";
+
+interface AreaChartProps {
+    data?: {
+        value: number;
+        label?: string;
+        [key: string]: any;
+    }[];
+    height?: number;
+    width?: number;
+    color?: string;
+    startFillColor?: string;
+    endFillColor?: string;
+    startOpacity?: number;
+    endOpacity?: number;
+    noOfSections?: number;
+}
+
+const AreaChart: React.FC<AreaChartProps> = ({
+    data = [],
+    height = 200,
+    width,
+    color = "#ff5526", // Primary Orange
+    startFillColor = "#ff5526",
+    endFillColor = "#ff5526",
+    startOpacity = 0.3,
+    endOpacity = 0.05,
+    noOfSections = 4,
+}) => {
+    // Process data to ensure clean props for the library
+    const chartData = data.map((item) => ({
+        value: Number(item.value),
+        label: item.label,
+    }));
+
+    const chartWidth = getChartWidth(width);
+
+    const maxValue = chartData.length ? Math.max(...chartData.map((d) => d.value)) : 0;
+
+    return (
+        <View style={styles.container}>
+            <LineChart
+                areaChart
+                data={chartData}
+                height={height}
+                width={chartWidth}
+                color={color}
+                startFillColor={startFillColor}
+                endFillColor={endFillColor}
+                startOpacity={startOpacity}
+                endOpacity={endOpacity}
+                thickness={2}
+                {...sharedChartProps}
+                noOfSections={noOfSections}
+                maxValue={maxValue}
+                initialSpacing={20}
+                spacing={40}
+                // Adjusting layout for dark mode
+                // isAnimated
+                hideDataPoints={false}
+                dataPointsColor={color}
+                dataPointsRadius={3}
+            />
+        </View>
+    );
+};
+
+const styles = StyleSheet.create({
+    container: {
+        // We don't enforce background here to allow flexibility,
+        // but the chart text is styled for dark mode.
+    },
+});
+
+export default AreaChart;

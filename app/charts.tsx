@@ -11,14 +11,30 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Chart, deleteChart, getCharts } from "../lib/database";
-import AddChartModal from "./components/AddChartModal";
-import ChartDisplay from "./components/ChartDisplay";
+import AddChartModal from "../components/AddChartModal";
+import ChartDisplay from "../components/ChartDisplay";
+import ConfirmationModal from "../components/ConfirmationModal";
+import { showToast } from "../lib/toastState";
 
 export default function ChartsScreen() {
     const insets = useSafeAreaInsets();
     const [modalVisible, setModalVisible] = useState(false);
     const [charts, setCharts] = useState<Chart[]>([]);
     const [loading, setLoading] = useState(true);
+    const [chartToDelete, setChartToDelete] = useState<Chart | null>(null);
+
+    const confirmDeleteChart = async () => {
+        const chart = chartToDelete;
+        setChartToDelete(null);
+        if (!chart) return;
+        try {
+            await deleteChart(chart.id);
+        } catch (e) {
+            console.error("Failed to delete chart", e);
+            showToast("Couldn't delete the chart. Please try again.", "error");
+        }
+        loadCharts();
+    };
 
     const loadCharts = useCallback(async () => {
         try {
@@ -70,10 +86,7 @@ export default function ChartsScreen() {
                             <ChartDisplay
                                 key={chart.id}
                                 chart={chart}
-                                onDelete={async () => {
-                                    await deleteChart(chart.id);
-                                    loadCharts();
-                                }}
+                                onDelete={() => setChartToDelete(chart)}
                             />
                         ))}
                     </View>
@@ -94,6 +107,16 @@ export default function ChartsScreen() {
                     </Pressable>
                 </View>
             )}
+
+            <ConfirmationModal
+                visible={chartToDelete !== null}
+                title="Delete chart?"
+                message="This chart will be removed. Your workouts are not affected."
+                confirmText="Delete"
+                isDestructive
+                onConfirm={confirmDeleteChart}
+                onCancel={() => setChartToDelete(null)}
+            />
 
             <AddChartModal
                 visible={modalVisible}

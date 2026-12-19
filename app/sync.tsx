@@ -6,8 +6,8 @@ import { getUserProfile, setSyncEnabled as setSyncEnabledDB, markAllDataAsUnsync
 import { runSync, deleteUserData, isUserNotFoundError } from "../lib/sync";
 import { showToast } from "../lib/toastState";
 import { subscribeToSyncState } from "../lib/syncState";
-import { SyncSettingsCard } from "./components/sync/SyncSettingsCard";
-import { SyncDebugCard } from "./components/sync/SyncDebugCard";
+import { SyncSettingsCard } from "../components/sync/SyncSettingsCard";
+import { SyncDebugCard } from "../components/sync/SyncDebugCard";
 
 export default function SyncScreen() {
     const insets = useSafeAreaInsets();
@@ -40,17 +40,29 @@ export default function SyncScreen() {
     }, []);
 
     const handleToggleSync = async (value: boolean) => {
+        const previous = syncEnabled;
         setSyncEnabled(value);
-        await setSyncEnabledDB(value);
-        if (value) {
-            await runSync();
-            await loadProfile();
+        try {
+            await setSyncEnabledDB(value);
+            if (value) {
+                await runSync();
+                await loadProfile();
+            }
+        } catch (error) {
+            console.error("Failed to update sync setting:", error);
+            setSyncEnabled(previous);
+            showToast("Couldn't update sync. Please try again.", "error");
         }
     };
 
     const handleSyncNow = async () => {
-        await runSync();
-        await loadProfile();
+        try {
+            await runSync();
+            await loadProfile();
+        } catch (error) {
+            console.error("Sync failed:", error);
+            showToast("Sync failed. Please try again.", "error");
+        }
     };
 
     const handleDeleteConfirm = async () => {

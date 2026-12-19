@@ -16,8 +16,8 @@ import {
     updateNotificationSetting,
 } from "../lib/models/notificationSettings";
 import { scheduleStreakNotification, scheduleWeeklyDigestNotification } from "../lib/notifications";
-import SettingsItem from "./components/SettingsItem";
-import { AnimatedToggle } from "./components/AnimatedToggle";
+import SettingsItem from "../components/SettingsItem";
+import { AnimatedToggle } from "../components/AnimatedToggle";
 
 export default function NotificationsScreen() {
     const router = useRouter();

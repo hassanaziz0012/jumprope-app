@@ -1,5 +1,6 @@
 import * as SQLite from "expo-sqlite";
 import { runMigrations } from "./migrations";
+import { migrateApiKeyToSecureStore } from "./models/userProfile";
 
 // Open (or create) the database
 export const db = SQLite.openDatabaseSync("jumprope.db");
@@ -80,6 +81,27 @@ export async function initDatabase(): Promise<void> {
 
     // Run database migrations
     await runMigrations(db);
+
+    // Move an API key left in SQLite by older versions into secure storage
+    await migrateApiKeyToSecureStore().catch((e) =>
+        console.error("API key migration failed:", e)
+    );
+}
+
+let ready: Promise<void> | null = null;
+
+/**
+ * Resolves once the database tables exist and migrations have run. Await this
+ * before reading the database at startup. Safe to call many times.
+ */
+export function dbReady(): Promise<void> {
+    if (!ready) {
+        ready = initDatabase().catch((e) => {
+            ready = null; // allow a retry after a failure
+            throw e;
+        });
+    }
+    return ready;
 }
 
 export * from "./models/restDays";

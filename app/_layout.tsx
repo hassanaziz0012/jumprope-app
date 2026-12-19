@@ -2,10 +2,10 @@ import { DarkTheme, ThemeProvider } from "@react-navigation/native";
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
-import { initDatabase } from "../lib/database";
+import { dbReady } from "../lib/database";
 import { scheduleStreakNotification, scheduleWeeklyDigestNotification } from "../lib/notifications";
-import { SyncToast } from "./components/SyncToast";
-import { ApiToast } from "./components/ApiToast";
+import { SyncToast } from "../components/SyncToast";
+import { ApiToast } from "../components/ApiToast";
 import * as Sentry from '@sentry/react-native';
 import { Platform, StatusBar as RNStatusBar, LogBox } from 'react-native';
 import * as NavigationBar from 'expo-navigation-bar';
@@ -45,9 +45,12 @@ export default Sentry.wrap(function RootLayout() {
     const notificationResponseListener = useRef<Notifications.EventSubscription | null>(null);
 
     useEffect(() => {
-        initDatabase();
-        scheduleStreakNotification();
-        scheduleWeeklyDigestNotification();
+        dbReady()
+            .then(() => Promise.all([
+                scheduleStreakNotification(),
+                scheduleWeeklyDigestNotification(),
+            ]))
+            .catch((e) => console.error("Startup failed:", e));
         
         // Hide status bar natively at runtime
         RNStatusBar.setHidden(true, 'none');
@@ -61,7 +64,9 @@ export default Sentry.wrap(function RootLayout() {
         // Run sync in the background without blocking app startup
         // using setTimeout to allow the app to render and interactions to finish
         setTimeout(() => {
-            runSync();
+            dbReady()
+                .then(() => runSync())
+                .catch((e) => console.error("Startup sync failed:", e));
         }, 1500); // 1.5 seconds delay gives enough time for initial render
 
         // Handle notification tap: navigate to the URL if provided in notification data
