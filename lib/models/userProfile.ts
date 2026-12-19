@@ -1,7 +1,51 @@
 import { db } from "../database";
-import * as Crypto from "expo-crypto";
+import * as SecureStore from "expo-secure-store";
 
-export type AIProvider = 'Claude' | 'ChatGPT' | 'Gemini' | 'Groq' | 'Grok' | 'DeepSeek' | 'Mistral' | 'Ollama' | 'Cohere';
+// Providers the server supports (its get_llm handles claude, chatgpt, gemini, groq, grok)
+export type AIProvider = 'Claude' | 'ChatGPT' | 'Gemini' | 'Groq' | 'Grok';
+
+// The user's AI API key lives in the device keychain/keystore, not in SQLite
+const API_KEY_STORE_KEY = "jumprope_ai_api_key";
+
+async function readStoredApiKey(): Promise<string | null> {
+    try {
+        return await SecureStore.getItemAsync(API_KEY_STORE_KEY);
+    } catch (e) {
+        console.error("Failed to read API key from secure storage:", e);
+        return null;
+    }
+}
+
+/** Returns true if the key was stored (or removed) in secure storage. */
+async function writeStoredApiKey(key: string | null): Promise<boolean> {
+    try {
+        if (key) await SecureStore.setItemAsync(API_KEY_STORE_KEY, key);
+        else await SecureStore.deleteItemAsync(API_KEY_STORE_KEY);
+        return true;
+    } catch (e) {
+        console.error("Failed to write API key to secure storage:", e);
+        return false;
+    }
+}
+
+/**
+ * Moves an API key left in the SQLite column by older versions into secure storage
+ * and nulls the column. Safe to run on every launch.
+ */
+export async function migrateApiKeyToSecureStore(): Promise<void> {
+    const row = await db.getFirstAsync<{ id: number; api_key: string | null }>(
+        "SELECT id, api_key FROM user_profile WHERE api_key IS NOT NULL AND api_key != '' LIMIT 1"
+    );
+    if (!row?.api_key) {
+        await db.runAsync("UPDATE user_profile SET api_key = NULL WHERE api_key = ''");
+        return;
+    }
+    // Keep a key that is already in secure storage (a newer value) over the old column
+    const existing = await readStoredApiKey();
+    if (existing || (await writeStoredApiKey(row.api_key))) {
+        await db.runAsync("UPDATE user_profile SET api_key = NULL");
+    }
+}
 
 export interface UserProfile {
     id: number;
@@ -24,15 +68,21 @@ export async function getUserProfile(): Promise<UserProfile | null> {
         "SELECT * FROM user_profile LIMIT 1"
     );
     if (!result) return null;
+    // Fall back to the column if the key has not been migrated (or secure storage failed)
+    const apiKey = (await readStoredApiKey()) ?? result.api_key ?? null;
     return {
         ...result,
+        api_key: apiKey,
         ai_enabled: Boolean(result.ai_enabled),
         sync_enabled: Boolean(result.sync_enabled),
     } as UserProfile;
 }
 
-export async function clearUserProfile(): Promise<void> {
+export async function clearUserProfile(
+    options: { keepApiKey?: boolean } = {}
+): Promise<void> {
     await db.runAsync("DELETE FROM user_profile");
+    if (!options.keepApiKey) await writeStoredApiKey(null);
 }
 
 export async function saveUserProfile(
@@ -46,11 +96,16 @@ export async function saveUserProfile(
 ): Promise<void> {
     const existing = await getUserProfile();
     if (existing) {
+        // The key goes to secure storage; the SQLite column is kept empty
+        let columnKey: string | null = (await readStoredApiKey()) ? null : existing.api_key;
+        if (apiKey !== undefined) {
+            columnKey = (await writeStoredApiKey(apiKey || null)) ? null : apiKey || null;
+        }
         await db.runAsync(
             "UPDATE user_profile SET name = ?, email = ?, image = ?, ai_enabled = ?, ai_provider = ?, api_key = ?, ai_model = ?, synced = 0 WHERE id = ?",
             [
                 name,
-                email ?? null,
+                email !== undefined ? email : existing.email,
                 image ?? null,
                 aiEnabled !== undefined
                     ? aiEnabled
@@ -60,7 +115,7 @@ export async function saveUserProfile(
                     ? 1
                     : 0,
                 aiProvider !== undefined ? aiProvider : existing.ai_provider,
-                apiKey !== undefined ? apiKey : existing.api_key,
+                columnKey,
                 aiModel !== undefined ? aiModel : existing.ai_model,
                 existing.id,
             ]
