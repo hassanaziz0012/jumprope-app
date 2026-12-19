@@ -14,7 +14,10 @@
         "draft": "npx eas-cli@latest workflow:run create-draft.yml",
         "development-builds": "npx eas-cli@latest workflow:run create-development-builds.yml",
         "deploy": "npx eas-cli@latest workflow:run deploy-to-production.yml",
-        "build:apk": "eas build -p android --profile production-apk"
+        "build:apk": "eas build -p android --profile production-apk",
+        "typecheck": "tsc --noEmit",
+        "test": "jest",
+        "test:tz": "TZ=America/New_York jest && TZ=Asia/Karachi jest"
     },
     "dependencies": {
         "@expo/metro-runtime": "~6.1.2",
@@ -67,9 +70,18 @@
         "react-native-worklets": "0.5.1"
     },
     "devDependencies": {
+        "@types/jest": "^29",
         "@types/react": "~19.1.0",
         "eslint": "^9.25.0",
         "eslint-config-expo": "~10.0.0",
+        "jest": "~29.7.0",
+        "jest-expo": "~54.0.0",
         "typescript": "~5.9.2"
+    },
+    "jest": {
+        "preset": "jest-expo",
+        "roots": [
+            "<rootDir>/__tests__"
+        ]
     }
 }
