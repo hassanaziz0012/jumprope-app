@@ -1,14 +1,120 @@
 name: CI
+
 on:
   push:
   pull_request:
+
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - run: bun run lint
       - run: bun run test:tz
+
+  # Runs only for commits on master, after the checks pass.
+  # Always builds an APK. If app.json has a version with no published release and
+  # docs/releases/v<version>.md exists, also builds the AAB and saves a draft release.
+  build:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    concurrency:
+      group: android-build
+      cancel-in-progress: false
+    env:
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check required secrets
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          for name in EXPO_TOKEN SENTRY_AUTH_TOKEN; do
+            [ -n "${!name}" ] || { echo "::error::Repository secret $name is not set"; exit 1; }
+          done
+
+      - name: Decide what to build
+        id: plan
+        run: |
+          version=$(jq -r .expo.version app.json)
+          tag="v$version"
+          notes="docs/releases/$tag.md"
+          # Empty when there is no release, "true" for a draft, "false" once published.
+          draft=$(gh release list --limit 100 --json tagName,isDraft \
+            --jq ".[] | select(.tagName == \"$tag\") | .isDraft")
+          release=false
+          if [ "$draft" = "false" ]; then
+            echo "$tag is already published. Building the APK only."
+          elif [ ! -f "$notes" ]; then
+            echo "::notice::$notes not found. Building the APK only."
+          else
+            release=true
+          fi
+          {
+            echo "tag=$tag"
+            echo "notes=$notes"
+            echo "draft=$draft"
+            echo "release=$release"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: bun install --frozen-lockfile
+
+      # The AAB goes first: its profile takes the next versionCode, and the APK reuses it.
+      - name: Build AAB (Play Store)
+        if: steps.plan.outputs.release == 'true'
+        run: |
+          eas build --local --non-interactive -p android --profile production \
+            --output "$RUNNER_TEMP/jumprope-${{ steps.plan.outputs.tag }}.aab"
+
+      - name: Build APK
+        run: |
+          eas build --local --non-interactive -p android --profile ci-apk \
+            --output "$RUNNER_TEMP/jumprope-tracker-${{ steps.plan.outputs.tag }}.apk"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jumprope-${{ steps.plan.outputs.tag }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/*.apk
+            ${{ runner.temp }}/*.aab
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Create or update the draft release
+        if: steps.plan.outputs.release == 'true'
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+          NOTES: ${{ steps.plan.outputs.notes }}
+          DRAFT: ${{ steps.plan.outputs.draft }}
+        run: |
+          if [ "$DRAFT" = "true" ]; then
+            gh release upload "$TAG" "$RUNNER_TEMP"/*.apk "$RUNNER_TEMP"/*.aab --clobber
+            gh release edit "$TAG" --notes-file "$NOTES" --target "$GITHUB_SHA"
+          else
+            gh release create "$TAG" "$RUNNER_TEMP"/*.apk "$RUNNER_TEMP"/*.aab \
+              --draft --title "$TAG" --notes-file "$NOTES" --target "$GITHUB_SHA"
+          fi

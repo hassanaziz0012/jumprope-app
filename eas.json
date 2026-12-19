@@ -57,6 +57,10 @@
                 "buildType": "apk"
             }
         },
+        "ci-apk": {
+            "extends": "production-apk",
+            "autoIncrement": false
+        },
         "production": {
             "channel": "production",
             "autoIncrement": true,
