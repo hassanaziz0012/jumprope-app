@@ -29,3 +29,31 @@ export const getRelativeTime = (dateString: string): string => {
     const diffInYears = Math.floor(diffInDays / 365);
     return `${diffInYears} year${diffInYears === 1 ? "" : "s"} ago`;
 };
+
+/** Formats a date as YYYY-MM-DD in the device's local time zone. */
+export function toYYYYMMDD(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+}
+
+/** Parses a local YYYY-MM-DD string into a Date at local midnight. */
+function parseLocalDay(day: string): Date {
+    const [y, m, d] = day.split("-").map(Number);
+    return new Date(y, m - 1, d, 0, 0, 0, 0);
+}
+
+/**
+ * Converts local calendar days (YYYY-MM-DD, inclusive) into the UTC ISO bounds
+ * to compare with stored workout dates, which are UTC ISO strings.
+ */
+export function localDayRangeToISO(
+    startDay: string,
+    endDay: string
+): { start: string; end: string } {
+    const start = parseLocalDay(startDay);
+    const end = parseLocalDay(endDay);
+    end.setHours(23, 59, 59, 999);
+    return { start: start.toISOString(), end: end.toISOString() };
+}
