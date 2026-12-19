@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import Button from "../Button";
-import { getToolDisplayInfo, formatToolArgs } from "../../../lib/aiCoach/ask";
+import { getToolDisplayInfo, formatToolArgs } from "../../lib/aiCoach/ask";
 
 interface AIToolCallCardProps {
     id: string;

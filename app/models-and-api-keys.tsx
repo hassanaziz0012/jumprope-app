@@ -16,7 +16,7 @@ import { getUserProfile, saveUserProfile, type AIProvider } from "../lib/databas
 import { syncUserProfile } from "../lib/sync";
 import { showToast } from "../lib/toastState";
 import { apiClient } from "../lib/apiClient";
-import Button from "./components/Button";
+import Button from "../components/Button";
 
 const PROVIDERS = [
     { id: "Claude", name: "Claude", subtitle: "Anthropic", icon: "chatbox-ellipses-outline" },

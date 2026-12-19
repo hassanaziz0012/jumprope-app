@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Linking, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import Constants from "expo-constants";
-import { aboutLinks } from "../../../lib/social";
+import { aboutLinks } from "../../lib/social";
 
 interface AboutModalProps {
     visible: boolean;

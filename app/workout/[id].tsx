@@ -8,14 +8,14 @@ import {
     View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useWorkoutDetails } from "../hooks/useWorkoutDetails";
-import Button from "../components/Button";
-import ConfirmationModal from "../components/ConfirmationModal";
-import WorkoutDetailHeader from "./WorkoutDetailHeader";
-import WorkoutMainStats from "./WorkoutMainStats";
-import HeartRateCard from "./HeartRateCard";
-import ShareWorkoutModal from "./ShareWorkoutModal";
-import WorkoutNotFound from "./WorkoutNotFound";
+import { useWorkoutDetails } from "../../hooks/useWorkoutDetails";
+import Button from "../../components/Button";
+import ConfirmationModal from "../../components/ConfirmationModal";
+import WorkoutDetailHeader from "../../components/workout/WorkoutDetailHeader";
+import WorkoutMainStats from "../../components/workout/WorkoutMainStats";
+import HeartRateCard from "../../components/workout/HeartRateCard";
+import ShareWorkoutModal from "../../components/workout/ShareWorkoutModal";
+import WorkoutNotFound from "../../components/workout/WorkoutNotFound";
 import { formatLongDate, formatTimeOfDay } from "../../lib/formatters";
 
 export default function WorkoutDetailScreen() {

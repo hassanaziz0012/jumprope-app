@@ -8,9 +8,9 @@ import {
     Text,
     View,
 } from "react-native";
-import { CHART_TYPES, METRICS, TIME_RANGES } from "../../lib/charts";
-import { addChart } from "../../lib/database";
-import { formatMetricLabel } from "../../lib/formatters";
+import { CHART_TYPES, METRICS, TIME_RANGES } from "../lib/charts";
+import { addChart } from "../lib/database";
+import { formatMetricLabel } from "../lib/formatters";
 
 interface AddChartModalProps {
     visible: boolean;

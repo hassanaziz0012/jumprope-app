@@ -1,5 +1,5 @@
 import { registerWidgetTaskHandler } from "react-native-android-widget";
-import { LogWorkoutWidget } from "./components/LogWorkoutWidget";
+import { LogWorkoutWidget } from "../components/LogWorkoutWidget";
 
 /**
  * Widget Task Handler

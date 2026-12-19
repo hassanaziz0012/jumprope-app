@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View, Pressable } from "react-native";
 import { AnimatedToggle } from "../AnimatedToggle";
-import { getRelativeTime } from "../../../lib/dates";
+import { getRelativeTime } from "../../lib/dates";
 
 type SyncSettingsCardProps = {
     syncEnabled: boolean;

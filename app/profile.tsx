@@ -16,7 +16,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getUserProfile, saveUserProfile, saveAuthUserProfile } from "../lib/database";
 import { apiClient } from "../lib/apiClient";
-import Button from "./components/Button";
+import Button from "../components/Button";
 
 export default function ProfileScreen() {
     const router = useRouter();

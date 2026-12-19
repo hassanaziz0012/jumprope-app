@@ -7,9 +7,9 @@ import {
     Metric,
     METRICS,
     TimeRange,
-} from "../../lib/charts";
-import { Chart } from "../../lib/database";
-import { formatMetricLabel } from "../../lib/formatters";
+} from "../lib/charts";
+import { Chart } from "../lib/database";
+import { formatMetricLabel } from "../lib/formatters";
 import AreaChart from "./AreaChart";
 import BarChart from "./BarChart";
 

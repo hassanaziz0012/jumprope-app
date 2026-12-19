@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import EventSource from "react-native-sse";
-import { generateWeeklyDigest } from "../../lib/aiCoach/weeklyDigest";
+import { generateWeeklyDigest } from "../lib/aiCoach/weeklyDigest";
 import type { Message } from "./useAIChat";
 
 export function useWeeklyDigest() {

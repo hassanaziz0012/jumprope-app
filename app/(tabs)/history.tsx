@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getWorkouts, type Workout } from "../../lib/database";
-import WorkoutCard from "../components/WorkoutCard";
+import WorkoutCard from "../../components/WorkoutCard";
 
 const pageSize = 50;
 

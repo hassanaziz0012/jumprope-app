@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { subscribeToToast, hideToast, ToastPayload } from "../../lib/toastState";
+import { subscribeToToast, hideToast, ToastPayload } from "../lib/toastState";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 

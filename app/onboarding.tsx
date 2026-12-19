@@ -14,9 +14,9 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { saveAuthUserProfile } from "../lib/database";
 import { apiClient } from "../lib/apiClient";
-import { AnimatedToggle } from "./components/AnimatedToggle";
-import Button from "./components/Button";
-import AIConsentModal from "./components/AIConsentModal";
+import { AnimatedToggle } from "../components/AnimatedToggle";
+import Button from "../components/Button";
+import AIConsentModal from "../components/AIConsentModal";
 import { scheduleWeeklyDigestNotification } from "../lib/notifications";
 
 export default function OnboardingScreen() {

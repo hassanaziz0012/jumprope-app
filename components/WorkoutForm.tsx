@@ -8,11 +8,11 @@ import {
     View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CreateWorkoutInput, Workout } from "../../lib/database";
+import { CreateWorkoutInput, Workout } from "../lib/database";
 import {
     validateWorkoutForm,
     type WorkoutFormErrors,
-} from "../../lib/workoutValidation";
+} from "../lib/workoutValidation";
 import Button from "./Button";
 import FormInput from "./form/FormInput";
 import FormTextArea from "./form/FormTextArea";

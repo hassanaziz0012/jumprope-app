@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { addRestDay, removeRestDay } from "../../lib/database";
-import { showToast } from "../../lib/toastState";
-import type { DayStreakData } from "../../lib/streaks";
+import { addRestDay, removeRestDay } from "../lib/database";
+import { showToast } from "../lib/toastState";
+import type { DayStreakData } from "../lib/streaks";
 
 interface UseRestDayResult {
     selectedDay: DayStreakData | null;

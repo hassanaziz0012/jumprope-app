@@ -2,9 +2,9 @@ import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Animated, Dimensions, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { getUserProfile } from "../../../lib/models/userProfile";
-import { showToast } from "../../../lib/toastState";
-import { apiClient, authHeaders } from "../../../lib/apiClient";
+import { getUserProfile } from "../../lib/models/userProfile";
+import { showToast } from "../../lib/toastState";
+import { apiClient, authHeaders } from "../../lib/apiClient";
 
 interface WeeklyDigest {
     created_at: string;

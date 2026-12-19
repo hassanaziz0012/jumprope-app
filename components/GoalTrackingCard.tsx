@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { GoalProgressItem } from "../../lib/goalTracking";
+import { GoalProgressItem } from "../lib/goalTracking";
 import CircularProgress from "./CircularProgress";
 
 interface GoalTrackingCardProps {

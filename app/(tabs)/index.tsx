@@ -16,14 +16,14 @@ import {
     getWeeklyStreakData,
     type DayStreakData,
 } from "../../lib/streaks";
-import Button from "../components/Button";
-import ChartDisplay from "../components/ChartDisplay";
-import FloatingActionButton from "../components/FloatingActionButton";
-import GoalTrackingCard from "../components/GoalTrackingCard";
-import RestDayModal from "../components/RestDayModal";
-import StreakCard from "../components/StreakCard";
-import WorkoutCard from "../components/WorkoutCard";
-import { useRestDay } from "../hooks/useRestDay";
+import Button from "../../components/Button";
+import ChartDisplay from "../../components/ChartDisplay";
+import FloatingActionButton from "../../components/FloatingActionButton";
+import GoalTrackingCard from "../../components/GoalTrackingCard";
+import RestDayModal from "../../components/RestDayModal";
+import StreakCard from "../../components/StreakCard";
+import WorkoutCard from "../../components/WorkoutCard";
+import { useRestDay } from "../../hooks/useRestDay";
 
 export default function HomeScreen() {
     const router = useRouter();

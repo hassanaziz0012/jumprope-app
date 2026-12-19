@@ -11,9 +11,9 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Chart, deleteChart, getCharts } from "../lib/database";
-import AddChartModal from "./components/AddChartModal";
-import ChartDisplay from "./components/ChartDisplay";
-import ConfirmationModal from "./components/ConfirmationModal";
+import AddChartModal from "../components/AddChartModal";
+import ChartDisplay from "../components/ChartDisplay";
+import ConfirmationModal from "../components/ConfirmationModal";
 import { showToast } from "../lib/toastState";
 
 export default function ChartsScreen() {

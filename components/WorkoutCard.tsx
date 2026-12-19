@@ -1,8 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import type { Workout } from "../../lib/database";
-import { formatDuration } from "../../lib/dates";
-import { formatRelativeDay } from "../../lib/formatters";
+import type { Workout } from "../lib/database";
+import { formatDuration } from "../lib/dates";
+import { formatRelativeDay } from "../lib/formatters";
 
 interface WorkoutCardProps {
     workout: Workout;

@@ -2,8 +2,8 @@ import { useCallback, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import * as Sharing from "expo-sharing";
 import { captureRef } from "react-native-view-shot";
-import { showToast } from "../../lib/toastState";
-import { getWorkout, deleteWorkout as deleteWorkoutDb, type Workout } from "../../lib/database";
+import { showToast } from "../lib/toastState";
+import { getWorkout, deleteWorkout as deleteWorkoutDb, type Workout } from "../lib/database";
 
 export function useWorkoutDetails(id: string | string[] | undefined) {
     const router = useRouter();

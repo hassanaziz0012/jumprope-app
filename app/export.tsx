@@ -1,4 +1,4 @@
-import Button from "@/app/components/Button";
+import Button from "@/components/Button";
 import { getAllWorkouts } from "@/lib/database";
 import { csvText } from "@/lib/formatters";
 import { Ionicons } from "@expo/vector-icons";

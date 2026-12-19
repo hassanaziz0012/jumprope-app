@@ -1,86 +1,70 @@
-import { formatLongDate } from "../../lib/formatters";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { type Workout } from "../../lib/database";
-import { formatDuration } from "../../lib/dates";
+import { formatDuration } from "../lib/dates";
 
-interface ShareableWorkoutCardProps {
-    workout: Workout;
+export interface LifetimeStats {
+    totalWorkouts: number;
+    maxSkips: number;
+    maxAvgSkips: number;
+    maxDuration: number;
 }
 
-export default function ShareableWorkoutCard({
-    workout,
-}: ShareableWorkoutCardProps) {
-    const stats = [
+interface ShareableLifetimeCardProps {
+    stats: LifetimeStats;
+}
+
+export default function ShareableLifetimeCard({
+    stats,
+}: ShareableLifetimeCardProps) {
+    const statItems = [
         {
-            label: "Duration",
-            value: formatDuration(workout.duration),
-            icon: "time-outline" as const,
+            label: "Best Skips",
+            value: stats.maxSkips.toLocaleString(),
+            icon: "trophy-outline" as const,
         },
         {
-            label: "Avg Skips/Min",
-            value: Math.round(workout.avg_skips_per_minute).toString(),
+            label: "Best Avg Skips/Min",
+            value: Math.round(stats.maxAvgSkips).toString(),
             icon: "speedometer-outline" as const,
         },
         {
-            label: "Trips",
-            value: workout.trips.toString(),
-            icon: "alert-circle-outline" as const,
+            label: "Longest Workout",
+            value: formatDuration(stats.maxDuration),
+            icon: "timer-outline" as const,
         },
-        {
-            label: "Calories",
-            value: workout.calories
-                ? Math.round(workout.calories).toString()
-                : null,
-            icon: "flame-outline" as const,
-        },
-        {
-            label: "Avg HR",
-            value: workout.heart_rate_avg
-                ? workout.heart_rate_avg.toString()
-                : null,
-            icon: "heart-outline" as const,
-        },
-        {
-            label: "Max HR",
-            value: workout.heart_rate_max
-                ? workout.heart_rate_max.toString()
-                : null,
-            icon: "pulse-outline" as const,
-        },
-    ].filter((stat) => stat.value !== null);
+    ];
 
     return (
         <View style={styles.container}>
-            {/* Header / Date */}
+            {/* Header */}
             <View style={styles.header}>
-                <Text style={styles.date}>{formatLongDate(workout.date)}</Text>
-                {workout.trips === 0 && (
-                    <View style={styles.perfectBadge}>
-                        <Ionicons name="star" size={14} color="#ccfa53" />
-                        <Text style={styles.perfectText}>Perfect!</Text>
-                    </View>
-                )}
+                <Text style={styles.headerTitle}>Lifetime Stats</Text>
             </View>
 
-            {/* Total Skips - Hero Stat */}
+            {/* Total Workouts - Hero Stat */}
             <View style={styles.heroStat}>
                 <Text style={styles.heroValue}>
-                    {workout.total_skips.toLocaleString()}
+                    {stats.totalWorkouts.toLocaleString()}
                 </Text>
-                <Text style={styles.statLabel}>Total Skips</Text>
+                <Text style={styles.statLabel}>Total Workouts</Text>
             </View>
 
             {/* Stats Grid */}
             <View style={styles.statsGrid}>
-                {stats.map((stat) => (
-                    <View key={stat.label} style={styles.statItem}>
+                {statItems.map((stat, index) => (
+                    <View
+                        key={stat.label}
+                        style={[
+                            styles.statItem,
+                            index === 2 && styles.statItemFullWidth,
+                        ]}
+                    >
                         <View style={styles.iconValueRow}>
                             <Ionicons
                                 name={stat.icon}
-                                size={18}
+                                size={20}
                                 color="#ff5526"
                             />
                             <Text style={styles.statValue}>{stat.value}</Text>
@@ -94,7 +78,7 @@ export default function ShareableWorkoutCard({
             <View style={styles.footer}>
                 <View style={styles.brandingRow}>
                     <Image
-                        source={require("../../assets/images/icon.png")}
+                        source={require("../assets/images/icon.png")}
                         style={styles.logo}
                         contentFit="contain"
                     />
@@ -122,30 +106,16 @@ const styles = StyleSheet.create({
         elevation: 10,
     },
     header: {
-        flexDirection: "row",
-        justifyContent: "space-between",
         alignItems: "center",
         marginBottom: 24,
     },
-    date: {
+    headerTitle: {
         fontSize: 18,
         fontWeight: "600",
         color: "#ffffff",
         opacity: 0.9,
-    },
-    perfectBadge: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "rgba(204, 250, 83, 0.15)",
-        paddingHorizontal: 10,
-        paddingVertical: 4,
-        borderRadius: 12,
-        gap: 4,
-    },
-    perfectText: {
-        fontSize: 12,
-        fontWeight: "600",
-        color: "#ccfa53",
+        textTransform: "uppercase",
+        letterSpacing: 1,
     },
     heroStat: {
         alignItems: "center",
@@ -172,8 +142,12 @@ const styles = StyleSheet.create({
         width: "48%",
         alignItems: "center",
     },
+    statItemFullWidth: {
+        width: "100%",
+        alignItems: "center",
+    },
     statLabel: {
-        fontSize: 10,
+        fontSize: 12,
         color: "#a0a0a0",
         textTransform: "uppercase",
         letterSpacing: 1,
@@ -183,11 +157,11 @@ const styles = StyleSheet.create({
     iconValueRow: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 6,
+        gap: 8,
         marginBottom: 2,
     },
     statValue: {
-        fontSize: 18,
+        fontSize: 20,
         fontWeight: "700",
         color: "#ffffff",
     },

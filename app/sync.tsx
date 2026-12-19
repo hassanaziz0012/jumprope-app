@@ -6,8 +6,8 @@ import { getUserProfile, setSyncEnabled as setSyncEnabledDB, markAllDataAsUnsync
 import { runSync, deleteUserData, isUserNotFoundError } from "../lib/sync";
 import { showToast } from "../lib/toastState";
 import { subscribeToSyncState } from "../lib/syncState";
-import { SyncSettingsCard } from "./components/sync/SyncSettingsCard";
-import { SyncDebugCard } from "./components/sync/SyncDebugCard";
+import { SyncSettingsCard } from "../components/sync/SyncSettingsCard";
+import { SyncDebugCard } from "../components/sync/SyncDebugCard";
 
 export default function SyncScreen() {
     const insets = useSafeAreaInsets();

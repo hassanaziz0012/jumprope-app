@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getWorkout, updateWorkout, Workout } from "../../lib/database";
-import WorkoutForm from "../components/WorkoutForm";
+import WorkoutForm from "../../components/WorkoutForm";
 
 export default function EditWorkoutScreen() {
     const router = useRouter();

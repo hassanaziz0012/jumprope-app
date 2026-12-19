@@ -1,12 +1,12 @@
 import { useState, useRef, useEffect } from "react";
 import EventSource from "react-native-sse";
-import { askAgent, type ToolDecision } from "../../lib/aiCoach/ask";
-import { fetchConversationHistory, deleteConversation as deleteConversationApi } from "../../lib/aiCoach/chats";
-import { createWorkout } from "../../lib/models/workout";
-import { addRestDay } from "../../lib/models/restDays";
-import { updateGoal } from "../../lib/models/goals";
-import { LIMITS } from "../../lib/constants";
-import { showToast } from "../../lib/toastState";
+import { askAgent, type ToolDecision } from "../lib/aiCoach/ask";
+import { fetchConversationHistory, deleteConversation as deleteConversationApi } from "../lib/aiCoach/chats";
+import { createWorkout } from "../lib/models/workout";
+import { addRestDay } from "../lib/models/restDays";
+import { updateGoal } from "../lib/models/goals";
+import { LIMITS } from "../lib/constants";
+import { showToast } from "../lib/toastState";
 
 export interface Message {
     id: string;

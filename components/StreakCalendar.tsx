@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import type { DayStreakData } from "../../lib/streaks";
+import type { DayStreakData } from "../lib/streaks";
 
 interface StreakCalendarProps {
     data: DayStreakData[];

@@ -7,7 +7,7 @@ import Animated, {
     withTiming,
 } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
-import { LIMITS } from "../../../lib/constants";
+import { LIMITS } from "../../lib/constants";
 
 interface MessageLimitPillProps {
     count: number;

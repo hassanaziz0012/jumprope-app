@@ -2,8 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { type Workout } from "../../lib/database";
-import Button from "../components/Button";
-import ShareableWorkoutCard from "../components/ShareableWorkoutCard";
+import Button from "../Button";
+import ShareableWorkoutCard from "../ShareableWorkoutCard";
 
 interface ShareWorkoutModalProps {
     visible: boolean;
