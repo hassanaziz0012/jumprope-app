@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Goals } from "./database";
 
-export type GoalKey = keyof Omit<Goals, "id" | "updated_at">;
+export type GoalKey = keyof Omit<Goals, "id" | "uuid" | "synced" | "updated_at">;
 
 export interface GoalTemplate {
     key: GoalKey;

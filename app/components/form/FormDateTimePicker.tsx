@@ -124,6 +124,7 @@ export default function FormDateTimePicker({ workoutDate, setWorkoutDate }: Form
                     mode="time"
                     display="default"
                     onChange={handleTimeChange}
+                    maximumDate={new Date()}
                 />
             )}
         </View>

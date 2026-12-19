@@ -58,7 +58,7 @@ export default function GoalsScreen() {
 
         setSavingKey(key);
         try {
-            await updateGoal(key as Parameters<typeof updateGoal>[0], numValue);
+            await updateGoal(key, numValue);
         } catch (error) {
             console.error("Error saving goal:", error);
             showToast("Couldn't save your goal. Please try again.", "error");
