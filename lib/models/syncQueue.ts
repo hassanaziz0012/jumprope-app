@@ -4,6 +4,7 @@ export interface PendingDeletion {
     id: number;
     entity: "workout" | "chart" | "rest_day";
     key: string; // local id, or the date for a rest day
+    uuid: string | null; // record uuid (workouts and charts), when it had one
 }
 
 /** Call before uploading: a request that times out may still have been saved. */
@@ -22,7 +23,7 @@ export async function recordUploads(
 
 export async function getPendingDeletions(syncToken: string): Promise<PendingDeletion[]> {
     return await db.getAllAsync<PendingDeletion>(
-        "SELECT id, entity, key FROM pending_deletions WHERE sync_token = ? ORDER BY id",
+        "SELECT id, entity, key, uuid FROM pending_deletions WHERE sync_token = ? ORDER BY id",
         [syncToken]
     );
 }

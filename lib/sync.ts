@@ -15,6 +15,7 @@ import {
     getPendingDeletions,
     removePendingDeletions,
     forgetAccountSyncHistory,
+    type UserProfile,
 } from "./database";
 import { setSyncState } from "./syncState";
 import { apiClient, authHeaders } from "./apiClient";
@@ -22,6 +23,21 @@ import { showToast } from "./toastState";
 import { router } from "expo-router";
 
 let isRedirectingToOnboarding = false;
+
+/**
+ * The `user` object sent along with data syncs. Account fields (email, login state)
+ * and the API key are never part of it: the key travels only in /sync/user.
+ */
+export function userForDataSync(profile: UserProfile) {
+    const { email, api_key, sync_enabled, last_sync, synced, ...rest } = profile;
+    return rest;
+}
+
+/** Body for /sync/user: the profile without the email (read-only in the app) and local-only flags. */
+export function userForProfileSync(profile: UserProfile) {
+    const { email, sync_enabled, last_sync, synced, ...rest } = profile;
+    return rest;
+}
 
 export function isUserNotFoundError(error: any): boolean {
     return (
@@ -37,7 +53,8 @@ export async function handleAccountNotFound() {
     isRedirectingToOnboarding = true;
 
     try {
-        await clearUserProfile();
+        // The AI key stays in secure storage, so signing in again does not lose it
+        await clearUserProfile({ keepApiKey: true });
         showToast("User account not found. Please sign up or log in.", "error", 4000);
         router.replace("/onboarding" as any);
     } catch (e) {
@@ -65,11 +82,16 @@ export async function syncDeletions(): Promise<boolean> {
 
     const keys = (entity: string) => pending.filter((p) => p.entity === entity).map((p) => p.key);
 
+    const uuids = (entity: string) =>
+        pending.filter((p) => p.entity === entity && p.uuid).map((p) => p.uuid as string);
+
     const res = await apiClient("/sync/deletions", {
         headers: authHeaders(userProfile.sync_token),
         body: {
             workouts: keys("workout").map(Number),
             charts: keys("chart").map(Number),
+            workout_uuids: uuids("workout"),
+            chart_uuids: uuids("chart"),
             rest_days: keys("rest_day"),
         },
         suppressToast: true,
@@ -97,14 +119,14 @@ export async function syncWorkouts(): Promise<boolean> {
 
     const res = await apiClient("/sync/workouts", {
         body: {
-            user: userProfile,
+            user: userForDataSync(userProfile),
             data: workouts,
         },
         suppressToast: true,
     });
 
     if (res === null) return false;
-    await markWorkoutsAsSynced(workoutIds);
+    await markWorkoutsAsSynced(workouts);
     console.log("Workouts synced successfully.");
     return true;
 }
@@ -123,14 +145,14 @@ export async function syncGoals(): Promise<boolean> {
 
     const res = await apiClient("/sync/goals", {
         body: {
-            user: userProfile,
+            user: userForDataSync(userProfile),
             data: goalsList,
         },
         suppressToast: true,
     });
 
     if (res === null) return false;
-    await markGoalAsSynced(goals.id);
+    await markGoalAsSynced(goals.id, goals.updated_at);
     console.log("Goals synced successfully.");
     return true;
 }
@@ -149,7 +171,7 @@ export async function syncRestDays(): Promise<boolean> {
 
     const res = await apiClient("/sync/rest-days", {
         body: {
-            user: userProfile,
+            user: userForDataSync(userProfile),
             data: restDaysList,
         },
         suppressToast: true,
@@ -176,7 +198,7 @@ export async function syncCharts(): Promise<boolean> {
 
     const res = await apiClient("/sync/charts", {
         body: {
-            user: userProfile,
+            user: userForDataSync(userProfile),
             data: charts,
         },
         suppressToast: true,
@@ -196,7 +218,7 @@ export async function syncUserProfile(): Promise<boolean> {
     if (!userProfile) return false;
 
     const res = await apiClient("/sync/user", {
-        body: userProfile,
+        body: userForProfileSync(userProfile),
         suppressToast: true,
     });
 

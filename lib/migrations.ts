@@ -202,6 +202,62 @@ const MIGRATIONS = [
               WHERE u.sync_token IS NOT NULL AND (c.synced = 1 OR u.last_sync IS NOT NULL);
         `);
     },
+    // Version 10: Client-generated uuid for workouts, goals and charts, so a new install
+    // can never be mistaken for another one's rows on the server. Existing rows get random
+    // uuids; the app keeps sending the local id too, so the server can link rows that were
+    // synced before under the legacy id-based identity.
+    async (db: SQLite.SQLiteDatabase) => {
+        for (const table of ["workout", "goals", "charts"]) {
+            const info = await db.getAllAsync<{ name: string }>(
+                `PRAGMA table_info(${table})`
+            );
+            if (!info.some((col) => col.name === "uuid")) {
+                await db.execAsync(`ALTER TABLE ${table} ADD COLUMN uuid TEXT;`);
+            }
+            const rows = await db.getAllAsync<{ id: number }>(
+                `SELECT id FROM ${table} WHERE uuid IS NULL`
+            );
+            for (const row of rows) {
+                await db.runAsync(`UPDATE ${table} SET uuid = ? WHERE id = ?`, [
+                    Crypto.randomUUID(),
+                    row.id,
+                ]);
+            }
+            await db.execAsync(
+                `CREATE UNIQUE INDEX IF NOT EXISTS idx_${table}_uuid ON ${table}(uuid);`
+            );
+        }
+    },
+    // Version 11: Remember the uuid of deleted workouts and charts, so the server copy is
+    // found by uuid (local ids can collide across installs).
+    async (db: SQLite.SQLiteDatabase) => {
+        const info = await db.getAllAsync<{ name: string }>(
+            "PRAGMA table_info(pending_deletions)"
+        );
+        if (!info.some((col) => col.name === "uuid")) {
+            await db.execAsync("ALTER TABLE pending_deletions ADD COLUMN uuid TEXT;");
+        }
+        await db.execAsync(`
+            DROP TRIGGER IF EXISTS queue_workout_deletion;
+            DROP TRIGGER IF EXISTS queue_chart_deletion;
+
+            CREATE TRIGGER queue_workout_deletion AFTER DELETE ON workout
+            BEGIN
+              INSERT OR IGNORE INTO pending_deletions (entity, key, sync_token, uuid)
+                SELECT entity, key, sync_token, OLD.uuid FROM sync_uploads
+                WHERE entity = 'workout' AND key = CAST(OLD.id AS TEXT);
+              DELETE FROM sync_uploads WHERE entity = 'workout' AND key = CAST(OLD.id AS TEXT);
+            END;
+
+            CREATE TRIGGER queue_chart_deletion AFTER DELETE ON charts
+            BEGIN
+              INSERT OR IGNORE INTO pending_deletions (entity, key, sync_token, uuid)
+                SELECT entity, key, sync_token, OLD.uuid FROM sync_uploads
+                WHERE entity = 'chart' AND key = CAST(OLD.id AS TEXT);
+              DELETE FROM sync_uploads WHERE entity = 'chart' AND key = CAST(OLD.id AS TEXT);
+            END;
+        `);
+    },
 ];
 
 export async function runMigrations(db: SQLite.SQLiteDatabase) {
