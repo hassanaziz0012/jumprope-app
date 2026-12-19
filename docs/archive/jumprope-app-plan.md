@@ -1,3 +1,5 @@
+> Note: this is the Dec 2025 draft plan and not what was actually built.
+
 # 🏋️ JumpRope Tracker App - Planning Document
 
 **Version:** 1.0 Draft  
