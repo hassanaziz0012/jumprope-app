@@ -83,6 +83,13 @@ jobs:
           token: ${{ secrets.EXPO_TOKEN }}
       - run: bun install --frozen-lockfile
 
+      # The default Gradle memory limits run out of Metaspace on this project.
+      # The user-level file overrides the gradle.properties that prebuild generates.
+      - name: Raise Gradle memory limits
+        run: |
+          mkdir -p ~/.gradle
+          echo "org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g" >> ~/.gradle/gradle.properties
+
       # The AAB goes first: its profile takes the next versionCode, and the APK reuses it.
       - name: Build AAB (Play Store)
         if: steps.plan.outputs.release == 'true'
