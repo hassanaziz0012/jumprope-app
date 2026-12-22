@@ -100,7 +100,7 @@ jobs:
       - name: Build APK
         run: |
           eas build --local --non-interactive -p android --profile ci-apk \
-            --output "$RUNNER_TEMP/jumprope-tracker-${{ steps.plan.outputs.tag }}.apk"
+            --output "$RUNNER_TEMP/jumprope.apk"
 
       - uses: actions/upload-artifact@v7
         with:
