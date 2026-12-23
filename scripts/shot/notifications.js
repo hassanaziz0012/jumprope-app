@@ -1,0 +1,11 @@
+const denied = { status: "denied", granted: false, canAskAgain: false };
+export const getPermissionsAsync = async () => denied;
+export const requestPermissionsAsync = async () => denied;
+export const setNotificationHandler = () => {};
+export const setNotificationChannelAsync = async () => null;
+export const scheduleNotificationAsync = async () => "";
+export const cancelScheduledNotificationAsync = async () => {};
+export const getAllScheduledNotificationsAsync = async () => [];
+export const addNotificationResponseReceivedListener = () => ({ remove() {} });
+export const SchedulableTriggerInputTypes = { DAILY: "daily", WEEKLY: "weekly", DATE: "date" };
+export const AndroidImportance = { DEFAULT: 3, HIGH: 4, MAX: 5 };
