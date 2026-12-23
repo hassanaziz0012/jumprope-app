@@ -3,13 +3,16 @@
 Every push to `master` that passes the checks builds a signed APK. Download it from the run's
 artifacts in the Actions tab (kept for 30 days).
 
-To cut a release:
+To cut a release, write and commit two files, then run `scripts/release.sh` (`--help` for the options,
+`--dry-run` to only check):
 
-1. Bump `expo.version` in `app.json`.
-2. Write the changelog in `docs/releases/v<version>.md`. It becomes the GitHub release text.
-3. Merge to `master`. CI builds the APK and AAB and saves a **draft** release.
-4. Test the APK, edit the release title if you like, and publish the draft.
-5. Upload the AAB to the Play Console.
+- `docs/releases/v<version>.md`: the GitHub release text.
+- `docs/releases/v<version>-play.txt`: Google Play's "What's new", 500 characters at most.
+
+It checks what Google Play rejected before (`scripts/play_preflight.sh`), runs the tests, bumps
+`expo.version` in `app.json`, pushes, waits for CI to build the APK and AAB into a draft release,
+publishes that, and sends the AAB to Google Play. Without access to the Play API it stops at the last
+step and says how to upload the AAB by hand.
 
 The build needs two repository secrets: `EXPO_TOKEN` (signing key and version code come from
 Expo) and `SENTRY_AUTH_TOKEN` (source map upload).

@@ -7,9 +7,10 @@ Expo / React Native app (Expo Router, SQLite, offline-first). Cloud sync and the
 - Typecheck: `bun run typecheck`
 - Lint: `bun run lint`
 - Test: `bun run test` (default time zone) and `bun run test:tz` (New York and Karachi)
+- A PNG of any screen without a phone: `scripts/screenshot.sh --help`
 
 ## Releases
-CI builds the APK on every push to `master`. To release, follow `docs/releases/README.md`.
+CI builds the APK on every push to `master`. To release (only when asked): `scripts/release.sh --help`, with `--dry-run` first.
 
 ## Layout
 - `app/` – Expo Router routes only (screens, `_layout.tsx`, `widgetTaskHandler.tsx`). Do not put shared components or hooks here; every file becomes a route.
